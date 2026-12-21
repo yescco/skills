@@ -1,42 +1,130 @@
 # Skills
 
-个人自用的 Agent Skills 集合，每个技能以 `SKILL.md` 为入口。
+个人自用的可组合 Agent Skills 工具集，每个技能单一职责、独立自洽，以 `SKILL.md` 为入口，由使用者按实际场景自由组合工作流。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## 技能列表
 
-| 技能 | 简介 |
+| 技能 | 定位与简介 |
 | --- | --- |
-| [`fe-mode`](skills/fe-mode/SKILL.md) | 通用前端工程高纪律开发工作流，适用于 Web、移动 App 与桌面端工程：逐题确认需求并沉淀 TechSpec，主 Agent 调度、子 Agent 按垂直切片执行 TDD，经确定性质量门禁与只读对抗审查后交付。 |
+| [`yes-spec`](skills/yes-spec/SKILL.md) | 项目惯例实证侦察 + 逐题访谈，产出作为 0→1 初始蓝图的技术规格说明书（`.yes-spec/tech-spec-<task-slug>.md`）。 |
+| [`yes-tdd-by-spec`](skills/yes-tdd-by-spec/SKILL.md) | 依据冻结的 TechSpec，由主 Agent 拆解垂直切片并派发全新实现子 Agent 按严格 TDD 从零实现功能（支持断点续跑）。 |
+| [`yes-tdd`](skills/yes-tdd/SKILL.md) | 面向 Bug 修复、用户验收反馈与快速迭代的轻量 TDD；默认以现有代码与测试为唯一事实源，不依赖也不维护 TechSpec。 |
+| [`yes-code-review`](skills/yes-code-review/SKILL.md) | 对未提交代码执行分层的相关测试与质量门禁，并派发全新上下文只读子 Agent 对抗性审查（逻辑 Bug、项目惯例、字典硬编码、假测试等）。 |
+| [`yes-commit`](skills/yes-commit/SKILL.md) | 按项目规范将未提交变更拆分为小步、原子、有序的本地 Git Commit，先确认方案后执行，并提醒清理 `.yes-spec/`。 |
+
+> 所有技能均默认**仅在用户显式调用时启用**（`disable-model-invocation: true` + 文本双保险），不会擅自触发。
+>
+> **工程基线约定**：本工具集的 TDD 与审查技能（`yes-tdd-by-spec`、`yes-tdd`、`yes-code-review`）默认建立在**目标项目已搭建「单元测试 / 组件测试 / 集成测试 / E2E 测试」分层测试体系及防假测试门禁**之上——单测层依托覆盖率、CRAP 评分与变异测试防假测，组件/集成/E2E 层依托受限 Mock 边界、受限语义测试 API、防假测试 Lint 与对抗审查防假测。
+
+## 推荐工作流组合
+
+核心理念：**TechSpec 仅作为 0→1 建功能的初始蓝图**；初始测试与实现代码落地后，**事实源即回归代码与测试本身**，后续验收修改不再维护沉重的 Delta Spec。
+
+### 1. 完整新功能（0→1）
+
+```text
+yes-spec → yes-tdd-by-spec → yes-tdd（验收小循环）→ yes-code-review → yes-commit
+```
+
+1. 用 `yes-spec` 逐题探讨需求，冻结初始技术规格说明书；
+2. 用 `yes-tdd-by-spec` 按规格垂直切片完成 0→1 TDD 实现；
+3. 用户验收并直接用 `yes-tdd` 小循环微调（此时不再维护规格文档），直至双方达成一致；
+4. 用 `yes-code-review` 运行相关门禁并由只读子 Agent 做最后对抗审查；
+5. 用 `yes-commit` 按项目规范小步有序提交并按需清理 `.yes-spec/`。
+
+### 2. 日常 Bug 修复 / 快速修改
+
+```text
+yes-tdd（小循环）→ yes-code-review → yes-commit
+```
+
+1. 用 `yes-tdd` 直接提出问题，先写最小失败测试复现再修复，小循环调整至一致；
+2. 用 `yes-code-review` 运行相关门禁并做对抗审查；
+3. 用 `yes-commit` 小步有序提交代码。
+
+### 3. 仅审查与提交
+
+```text
+yes-code-review → yes-commit
+```
+
+适用于已完成手工编码或重构后，单独执行门禁、对抗审查与规范提交。
+
+## 从旧版 `fe-mode` 迁移对照
+
+| 原 `fe-mode` 阶段 | 新技能 | 变化说明 |
+| --- | --- | --- |
+| Phase 0 + Phase 1（侦察、访谈、冻结 TechSpec） | [`yes-spec`](skills/yes-spec/SKILL.md) | 精简为纯施工前 0→1 初始蓝图，移除冗余 AC 汇总表与 Delta Spec |
+| Phase 2（主 Agent 调度、子 Agent 垂直切片 TDD） | [`yes-tdd-by-spec`](skills/yes-tdd-by-spec/SKILL.md) | 保留垂直切片与隔离编码，新增断点续跑与施工期偏差同步 |
+| Phase 4-R（验收反馈返工）与 Bugfix 路由 | [`yes-tdd`](skills/yes-tdd/SKILL.md) | 放弃 Delta Spec 返工，事实源回归代码与测试，轻快直接迭代 |
+| Phase 3（机器门禁 + 只读子 Agent 对抗审查） | [`yes-code-review`](skills/yes-code-review/SKILL.md) | 改为按范围分层相关门禁，补齐字典硬编码实证审查与只读/本地模式分离 |
+| Phase 4（交付、清理与提交） | [`yes-commit`](skills/yes-commit/SKILL.md) | 新增小步有序提交方案确认、暂存区防串染与 `.yes-spec/` 精细清理提醒 |
 
 ## 目录结构
 
 ```text
+shared/                                            # 跨技能共享约定的唯一事实源
+├── anti-fake-test.md
+└── public-boundary.md
+scripts/
+└── sync-shared.mjs                                # 同步 shared/ 为各技能 references/ 物理副本（--check 防漂移）
 skills/
-└── fe-mode/
-    ├── SKILL.md
-    ├── examples/
-    │   └── TechSpec.example.md
-    └── references/
-        └── tech-spec-template.md
+├── yes-spec/
+│   ├── SKILL.md
+│   └── references/
+│       ├── public-boundary.md                     # 由 shared/ 自动同步
+│       ├── tech-spec.template.md
+│       └── tech-spec-implement-shopping-cart.example.md
+├── yes-tdd-by-spec/
+│   ├── SKILL.md
+│   └── references/
+│       ├── anti-fake-test.md                      # 由 shared/ 自动同步
+│       └── public-boundary.md                     # 由 shared/ 自动同步
+├── yes-tdd/
+│   ├── SKILL.md
+│   └── references/
+│       ├── anti-fake-test.md                      # 由 shared/ 自动同步
+│       └── public-boundary.md                     # 由 shared/ 自动同步
+├── yes-code-review/
+│   ├── SKILL.md
+│   └── references/
+│       ├── anti-fake-test.md                      # 由 shared/ 自动同步
+│       └── public-boundary.md                     # 由 shared/ 自动同步
+└── yes-commit/
+    └── SKILL.md
+```
+
+## 公共约定维护
+
+多技能共享的工程约定统一维护在 `shared/`，通过 `scripts/sync-shared.mjs` 同步为各技能 `references/` 下的物理文件，既保证单一事实源防漂移，又保证使用 `npx skills add yescco/skills --skill <name>` 单独安装任意技能时完整自带依赖、跨平台零软链坑：
+
+```bash
+# 修改 shared/*.md 后同步到各技能 references/
+node scripts/sync-shared.mjs
+
+# 校验是否与 shared/ 保持一致（存在漂移返回非零退出码）
+node scripts/sync-shared.mjs --check
 ```
 
 ## 使用
 
-使用 [skills CLI](https://github.com/vercel-labs/skills) 安装：
+使用 [skills CLI](https://github.com/vercel-labs/skills) 安装全部技能：
 
 ```bash
 npx skills add yescco/skills
 ```
 
-安装指定技能：
+按需安装单个或多个技能（每个技能均可独立工作）：
 
 ```bash
-npx skills add yescco/skills --skill fe-mode
+npx skills add yescco/skills --skill yes-spec
+npx skills add yescco/skills --skill yes-tdd-by-spec
+npx skills add yescco/skills --skill yes-tdd
+npx skills add yescco/skills --skill yes-code-review
+npx skills add yescco/skills --skill yes-commit
 ```
-
-详细用法见 [`skills/fe-mode/SKILL.md`](skills/fe-mode/SKILL.md)。
 
 ## 许可证
 
