@@ -24,10 +24,16 @@ skills/
 
 ## 使用
 
-将所需技能目录放入 Agent 的 skills 目录，例如：
+使用 [skills CLI](https://github.com/vercel-labs/skills) 安装：
 
-```shell
-cp -r skills/fe-mode ~/.agents/skills/
+```bash
+npx skills add yescco/skills
+```
+
+安装指定技能：
+
+```bash
+npx skills add yescco/skills --skill fe-mode
 ```
 
 详细用法见 [`skills/fe-mode/SKILL.md`](skills/fe-mode/SKILL.md)。
