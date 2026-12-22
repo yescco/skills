@@ -13,6 +13,7 @@
 | [`yes-tdd`](skills/yes-tdd/SKILL.md) | 面向 Bug 修复、用户验收反馈与快速迭代的轻量 TDD；默认以现有代码与测试为唯一事实源，不依赖也不维护 TechSpec。 |
 | [`yes-code-review`](skills/yes-code-review/SKILL.md) | 对未提交代码执行分层的相关测试与质量门禁，并派发全新上下文只读子 Agent 对抗性审查（逻辑 Bug、项目惯例、字典硬编码、术语用词对齐、假测试等）。 |
 | [`yes-commit`](skills/yes-commit/SKILL.md) | 按项目规范将未提交变更拆分为小步、原子、有序的本地 Git Commit，先确认方案后执行，并提醒清理 `.yes-spec/`。 |
+| [`yes-man`](skills/yes-man/SKILL.md) | 将普通提示词转换为高能量、强执行、去墨迹的「兄弟激进流 / 肌肉集团」风格提示词；只转不干，完整保留原始目标、约束与输入资产。 |
 
 > 所有技能均默认**仅在用户显式调用时启用**（`disable-model-invocation: true` + 文本双保险），不会擅自触发。
 >
@@ -92,8 +93,12 @@ skills/
 │   └── references/
 │       ├── anti-fake-test.md                      # 由 shared/ 自动同步
 │       └── public-boundary.md                     # 由 shared/ 自动同步
-└── yes-commit/
-    └── SKILL.md
+├── yes-commit/
+│   └── SKILL.md
+└── yes-man/
+    ├── SKILL.md
+    └── references/
+        └── style-examples.md
 ```
 
 ## 公共约定维护
@@ -124,6 +129,7 @@ npx skills add yescco/skills --skill yes-tdd-by-spec
 npx skills add yescco/skills --skill yes-tdd
 npx skills add yescco/skills --skill yes-code-review
 npx skills add yescco/skills --skill yes-commit
+npx skills add yescco/skills --skill yes-man
 ```
 
 ## 许可证
