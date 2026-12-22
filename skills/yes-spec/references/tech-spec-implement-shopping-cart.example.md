@@ -28,11 +28,15 @@
 
 ### 2.1 术语
 
-| 术语 | 精确定义 |
-| --- | --- |
-| **购物车项** | 以唯一 `skuId` 标识的商品记录，包含单价、数量、可用库存、勾选态与状态。 |
-| **失效商品** | 已下架（`OFF_SHELF`）或可用库存为 0（`OUT_OF_STOCK`）的项；可展示与删除，不可勾选、不可调数且不计入结算。 |
-| **游客购物车** | 未登录时保存在客户端本地的版本化快照，登录后合并至账号购物车并清空。 |
+> 锁定本任务核心业务概念的唯一英文用词；`§3`–`§4` 的类型、字段、函数、路由、事件、文件名与后续实现均须严格沿用。
+
+| 术语 | 英文标准词 | 排除同义词 | 精确定义与依据 |
+| --- | --- | --- | --- |
+| **购物车** | `cart` | `basket`、`shoppingCart` | 用户待结算商品集合与双轨同步状态容器（`src/api/trade/cart.ts` 既有端点沿用）。 |
+| **购物车项** | `CartItem` | `LineItem`、`CartRow` | 以唯一 `skuId` 标识的商品记录，包含单价、数量、可用库存、勾选态与状态（本轮约定）。 |
+| **有效 / 失效商品** | `valid` / `OFF_SHELF`、`OUT_OF_STOCK` | `disabled`、`expired` | 已下架或可用库存为 0 的项为失效商品；可展示与移除，不可勾选、调数或计入结算（`src/constants/trade/dict.ts`）。 |
+| **游客购物车** | `guestCart` | `localCart`、`tempCart`、`anonCart` | 未登录时保存在客户端本地的版本化快照，登录后合并至账号购物车并清空（本轮约定）。 |
+| **移除（购物车项）** | `remove` | `delete`（HTTP `DELETE` 协议动词除外） | 从购物车中删除指定 `skuId` 条目的领域动作与组件事件（本轮约定）。 |
 
 ### 2.2 业务规则与不变量
 
@@ -209,6 +213,7 @@ export interface MergeItemsResult {
 | 页面与目录组织 | `src/pages/order/index.vue:1` | 页面私有组件/工具内聚于页面技术子目录，入口用 `index.vue`。 | 无 |
 | 公开导出（桶文件） | `src/utils/trade/index.ts:1` | 有桶文件时仅通过桶文件导入；`src/utils/cart/` 无桶文件按单文件导出。 | 无 |
 | 字典 / 枚举 / 常量来源 | `src/constants/trade/dict.ts:1` | 商品状态码与失效文案统一复用 `CART_ITEM_STATUS` 与字典标签映射，禁止硬编码。 | 无 |
+| 术语与英文用词基准 | `src/constants/trade/dict.ts:1`、`src/api/trade/cart.ts:1` | 沿用 `cart` / `CartItem` / `OFF_SHELF` / `OUT_OF_STOCK`，详见 `§2.1 术语`。 | 无 |
 | 状态与测试组织 | `src/store/trade/order.ts:1`、`tests/unit/store/trade/order.spec.ts:1` | Store 统一处理回滚与错误态；测试目录与源码镜像。 | 无 |
 
 ### 4.2 模块清单与依赖拓扑
