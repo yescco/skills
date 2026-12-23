@@ -23,11 +23,13 @@ const SYNC_MAP = {
     'yes-spec',
     'yes-tdd-by-spec',
     'yes-tdd',
+    'yes-backfill-tests',
     'yes-code-review',
   ],
   'anti-fake-test.md': [
     'yes-tdd-by-spec',
     'yes-tdd',
+    'yes-backfill-tests',
     'yes-code-review',
   ],
 };
