@@ -10,7 +10,7 @@
 | --- | --- |
 | [`yes-spec`](skills/yes-spec/SKILL.md) | 项目惯例实证侦察 + 逐题访谈，产出作为 0→1 初始蓝图的技术规格说明书（`.yes-spec/tech-spec-<task-slug>.md`）。 |
 | [`yes-tdd-by-spec`](skills/yes-tdd-by-spec/SKILL.md) | 依据冻结的 TechSpec，由主 Agent 拆解垂直切片并派发全新实现子 Agent 按严格 TDD 从零实现功能（支持断点续跑）。 |
-| [`yes-tdd`](skills/yes-tdd/SKILL.md) | 面向 Bug 修复、用户验收反馈与快速迭代的轻量 TDD；默认以现有代码与测试为唯一事实源，不依赖也不维护 TechSpec。 |
+| [`yes-tdd`](skills/yes-tdd/SKILL.md) | 面向 Bug 修复、用户验收反馈与快速迭代的轻量 TDD；默认以现有代码与测试为唯一事实源，不依赖也不维护 TechSpec，先整理需新增/修改/删除的测试用例清单经用户确认，再按垂直切片小循环迭代。 |
 | [`yes-code-review`](skills/yes-code-review/SKILL.md) | 对未提交代码执行分层的相关测试与质量门禁，并派发全新上下文只读子 Agent 对抗性审查（逻辑 Bug、项目惯例、字典硬编码、术语用词对齐、假测试等）。 |
 | [`yes-commit`](skills/yes-commit/SKILL.md) | 按项目规范将未提交变更拆分为小步、原子、有序的本地 Git Commit，先确认方案后执行，并提醒清理 `.yes-spec/`。 |
 | [`yes-man`](skills/yes-man/SKILL.md) | 将普通提示词转换为高能量、强执行、去墨迹的「兄弟激进流 / 肌肉集团」风格提示词；只转不干，完整保留原始目标、约束与输入资产。 |
@@ -31,7 +31,7 @@ yes-spec → yes-tdd-by-spec → yes-tdd（验收小循环）→ yes-code-review
 
 1. 用 `yes-spec` 逐题探讨需求，冻结初始技术规格说明书；
 2. 用 `yes-tdd-by-spec` 按规格垂直切片完成 0→1 TDD 实现；
-3. 用户验收并直接用 `yes-tdd` 小循环微调（此时不再维护规格文档），直至双方达成一致；
+3. 用户验收并用 `yes-tdd` 整理增/改/删测试用例确认后小循环微调（此时不再维护规格文档），直至双方达成一致；
 4. 用 `yes-code-review` 运行相关门禁并由只读子 Agent 做最后对抗审查；
 5. 用 `yes-commit` 按项目规范小步有序提交并按需清理 `.yes-spec/`。
 
@@ -41,7 +41,7 @@ yes-spec → yes-tdd-by-spec → yes-tdd（验收小循环）→ yes-code-review
 yes-tdd（小循环）→ yes-code-review → yes-commit
 ```
 
-1. 用 `yes-tdd` 直接提出问题，先写最小失败测试复现再修复，小循环调整至一致；
+1. 用 `yes-tdd` 提出问题，先整理需新增/修改/删除的测试用例清单并经用户确认，再按 RED → GREEN → REFACTOR 小循环调整至一致；
 2. 用 `yes-code-review` 运行相关门禁并做对抗审查；
 3. 用 `yes-commit` 小步有序提交代码。
 
@@ -59,7 +59,7 @@ yes-code-review → yes-commit
 | --- | --- | --- |
 | Phase 0 + Phase 1（侦察、访谈、冻结 TechSpec） | [`yes-spec`](skills/yes-spec/SKILL.md) | 精简为纯施工前 0→1 初始蓝图，移除冗余 AC 汇总表与 Delta Spec |
 | Phase 2（主 Agent 调度、子 Agent 垂直切片 TDD） | [`yes-tdd-by-spec`](skills/yes-tdd-by-spec/SKILL.md) | 保留垂直切片与隔离编码，新增断点续跑与施工期偏差同步 |
-| Phase 4-R（验收反馈返工）与 Bugfix 路由 | [`yes-tdd`](skills/yes-tdd/SKILL.md) | 放弃 Delta Spec 返工，事实源回归代码与测试，轻快直接迭代 |
+| Phase 4-R（验收反馈返工）与 Bugfix 路由 | [`yes-tdd`](skills/yes-tdd/SKILL.md) | 放弃 Delta Spec 返工，事实源回归代码与测试，先确认测试用例变更清单再轻快迭代 |
 | Phase 3（机器门禁 + 只读子 Agent 对抗审查） | [`yes-code-review`](skills/yes-code-review/SKILL.md) | 改为按范围分层相关门禁，补齐字典硬编码实证审查与只读/本地模式分离 |
 | Phase 4（交付、清理与提交） | [`yes-commit`](skills/yes-commit/SKILL.md) | 新增小步有序提交方案确认、暂存区防串染与 `.yes-spec/` 精细清理提醒 |
 
