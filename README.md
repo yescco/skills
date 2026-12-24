@@ -20,103 +20,6 @@
 >
 > **工程基线约定**：本工具集的 TDD、补测与审查技能（`yes-tdd-by-spec`、`yes-tdd`、`yes-backfill-tests`、`yes-code-review`）默认建立在**目标项目已搭建「单元测试 / 组件测试 / 集成测试 / E2E 测试」分层测试体系及防假测试门禁**之上——单测层依托覆盖率、CRAP 评分与变异测试防假测，组件/集成/E2E 层依托受限 Mock 边界、受限语义测试 API、防假测试 Lint 与对抗审查防假测。其中 `yes-backfill-tests` 面向棕地项目，支持按项目实际基建现状与用户选定层级按需补测。
 
-## 推荐工作流组合
-
-核心理念：**TechSpec 仅作为 0→1 建功能的初始蓝图**；初始测试与实现代码落地后，**事实源即回归代码与测试本身**，后续验收修改不再维护沉重的 Delta Spec。
-
-### 1. 完整新功能（0→1）
-
-```text
-yes-spec → yes-tdd-by-spec → yes-tdd（验收小循环）→ yes-code-review → yes-commit
-```
-
-1. 用 `yes-spec` 逐题探讨需求，冻结初始技术规格说明书；
-2. 用 `yes-tdd-by-spec` 按规格垂直切片完成 0→1 TDD 实现；
-3. 用户验收并用 `yes-tdd` 整理增/改/删测试用例确认后小循环微调（此时不再维护规格文档），直至双方达成一致；
-4. 用 `yes-code-review` 运行相关门禁并由只读子 Agent 做最后对抗审查；
-5. 用 `yes-commit` 按项目规范小步有序提交并按需清理 `.yes-spec/`。
-
-### 2. 日常 Bug 修复 / 快速修改
-
-```text
-yes-tdd（小循环）→ yes-code-review → yes-commit
-```
-
-1. 用 `yes-tdd` 提出问题，先整理需新增/修改/删除的测试用例清单并经用户确认，再按 RED → GREEN → REFACTOR 小循环调整至一致；
-2. 用 `yes-code-review` 运行相关门禁并做对抗审查；
-3. 用 `yes-commit` 小步有序提交代码。
-
-### 3. 棕地模块分层补测
-
-```text
-yes-backfill-tests → yes-code-review → yes-commit
-```
-
-1. 用 `yes-backfill-tests` 选定目标模块、补测层级与覆盖深度，在严格不改生产源码的前提下完成审计确认、分片补测与杀伤力反证；
-2. 用 `yes-code-review`（注明纯补测场景、选定层级与目标被测生产模块路径）运行对应重门禁与对抗审查；
-3. 用 `yes-commit` 小步有序提交测试代码；审计台账中的疑似历史 Bug 或不可测耦合重构可另起 `yes-tdd` 处理。
-
-### 4. 仅审查与提交
-
-```text
-yes-code-review → yes-commit
-```
-
-适用于已完成手工编码或重构后，单独执行门禁、对抗审查与规范提交。
-
-## 从旧版 `fe-mode` 迁移对照
-
-| 原 `fe-mode` 阶段 | 新技能 | 变化说明 |
-| --- | --- | --- |
-| Phase 0 + Phase 1（侦察、访谈、冻结 TechSpec） | [`yes-spec`](skills/yes-spec/SKILL.md) | 精简为纯施工前 0→1 初始蓝图，移除冗余 AC 汇总表与 Delta Spec |
-| Phase 2（主 Agent 调度、子 Agent 垂直切片 TDD） | [`yes-tdd-by-spec`](skills/yes-tdd-by-spec/SKILL.md) | 保留垂直切片与隔离编码，新增断点续跑与施工期偏差同步 |
-| Phase 4-R（验收反馈返工）与 Bugfix 路由 | [`yes-tdd`](skills/yes-tdd/SKILL.md) | 放弃 Delta Spec 返工，事实源回归代码与测试，先确认测试用例变更清单再轻快迭代 |
-| Phase 3（机器门禁 + 只读子 Agent 对抗审查） | [`yes-code-review`](skills/yes-code-review/SKILL.md) | 改为按范围分层相关门禁，补齐字典硬编码实证审查与只读/本地模式分离 |
-| Phase 4（交付、清理与提交） | [`yes-commit`](skills/yes-commit/SKILL.md) | 新增小步有序提交方案确认、暂存区防串染与 `.yes-spec/` 精细清理提醒 |
-
-## 目录结构
-
-```text
-shared/                                            # 跨技能共享约定的唯一事实源
-├── anti-fake-test.md
-└── public-boundary.md
-scripts/
-└── sync-shared.mjs                                # 同步 shared/ 为各技能 references/ 物理副本（--check 防漂移）
-skills/
-├── yes-spec/
-│   ├── SKILL.md
-│   └── references/
-│       ├── public-boundary.md                     # 由 shared/ 自动同步
-│       ├── tech-spec.template.md
-│       └── tech-spec-implement-shopping-cart.example.md
-├── yes-tdd-by-spec/
-│   ├── SKILL.md
-│   └── references/
-│       ├── anti-fake-test.md                      # 由 shared/ 自动同步
-│       └── public-boundary.md                     # 由 shared/ 自动同步
-├── yes-tdd/
-│   ├── SKILL.md
-│   └── references/
-│       ├── anti-fake-test.md                      # 由 shared/ 自动同步
-│       └── public-boundary.md                     # 由 shared/ 自动同步
-├── yes-backfill-tests/
-│   ├── SKILL.md
-│   └── references/
-│       ├── anti-fake-test.md                      # 由 shared/ 自动同步
-│       └── public-boundary.md                     # 由 shared/ 自动同步
-├── yes-code-review/
-│   ├── SKILL.md
-│   └── references/
-│       ├── anti-fake-test.md                      # 由 shared/ 自动同步
-│       └── public-boundary.md                     # 由 shared/ 自动同步
-├── yes-commit/
-│   └── SKILL.md
-└── yes-man/
-    ├── SKILL.md
-    └── references/
-        └── style-examples.md
-```
-
 ## 公共约定维护
 
 多技能共享的工程约定统一维护在 `shared/`，通过 `scripts/sync-shared.mjs` 同步为各技能 `references/` 下的物理文件，既保证单一事实源防漂移，又保证使用 `npx skills add yescco/skills --skill <name>` 单独安装任意技能时完整自带依赖、跨平台零软链坑：
@@ -135,18 +38,6 @@ node scripts/sync-shared.mjs --check
 
 ```bash
 npx skills add yescco/skills
-```
-
-按需安装单个或多个技能（每个技能均可独立工作）：
-
-```bash
-npx skills add yescco/skills --skill yes-spec
-npx skills add yescco/skills --skill yes-tdd-by-spec
-npx skills add yescco/skills --skill yes-tdd
-npx skills add yescco/skills --skill yes-backfill-tests
-npx skills add yescco/skills --skill yes-code-review
-npx skills add yescco/skills --skill yes-commit
-npx skills add yescco/skills --skill yes-man
 ```
 
 ## 许可证
