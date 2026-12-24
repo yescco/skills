@@ -7,16 +7,16 @@
 ```markdown
 # 测试与质量门禁说明
 
-> 实际命令、过滤语法与排除配置以 `package.json` 及对应工具配置文件为唯一事实源。
+> 实际命令、过滤语法与排除配置以 `package.json` 及对应工具配置文件为唯一事实源（以下以 `pnpm` 直接透传参数为例；`npm` 须写作 `npm run <script> -- <flags>`）。
 
 ## 1. 分层测试矩阵
 
 | 测试层 | 匹配路径 / 后缀 | 运行环境 | 命令 | 单文件 / 单用例过滤语法 |
 | --- | --- | --- | --- | --- |
-| 单元测试 | `<例如：tests/unit/<镜像目录>/<镜像文件>.spec.{ts,tsx,js,jsx}>` | `node` | `<pnpm test:unit>` | `<pnpm test:unit -- <file> -t "<name>">` |
-| 组件测试 | `<例如：tests/component/specs/<镜像目录>/<组件名>/<场景>.spec.{ts,tsx,js,jsx}>` | `<jsdom/happy-dom>` | `<pnpm test:component>` | `<pnpm test:component -- <file> -t "<name>">` |
-| 集成测试 | `<例如：tests/integration/specs/<镜像目录>/<场景>.spec.{ts,tsx,js,jsx}（跨模块流放 specs/flows/）>` | `<jsdom/node>` | `<pnpm test:integration>` | `<pnpm test:integration -- <file> -t "<name>">` |
-| E2E 测试 | `<例如：tests/e2e/specs/<一级域>/<二级域>/<场景>.spec.{ts,js}（跨域主干流放 specs/flows/）>` | `Playwright` | `<pnpm test:e2e>` | `<pnpm test:e2e -- <file> -g "<name>">` |
+| 单元测试 | `<例如：tests/unit/<镜像目录>/<镜像文件>.spec.{ts,tsx,js,jsx}>` | `node` | `<pnpm test:unit>` | `<pnpm test:unit <file> -t "<name>">` |
+| 组件测试 | `<例如：tests/component/specs/<镜像目录>/<组件名>/<场景>.spec.{ts,tsx,js,jsx}>` | `<jsdom/happy-dom>` | `<pnpm test:component>` | `<pnpm test:component <file> -t "<name>">` |
+| 集成测试 | `<例如：tests/integration/specs/<镜像目录>/<场景>.spec.{ts,tsx,js,jsx}（跨模块流放 specs/flows/）>` | `<jsdom/node>` | `<pnpm test:integration>` | `<pnpm test:integration <file> -t "<name>">` |
+| E2E 测试 | `<例如：tests/e2e/specs/<一级域>/<二级域>/<场景>.spec.{ts,js}（跨域主干流放 specs/flows/）>` | `Playwright` | `<pnpm test:e2e>` | `<pnpm test:e2e <file> -g "<name>">` |
 
 > 共享与分层夹具/支撑分别放在 `tests/{fixtures,support}` 与 `tests/<layer>/{fixtures,support}`；未启用的层级明确标注「不适用（如纯 Node 库无组件层）」或「未配置」。
 
@@ -24,11 +24,11 @@
 
 | 门禁 | 命令（变更收敛 / `yes-code-review`） | 命令（定向模块 / `yes-backfill-tests`） | 阈值 / 备注 |
 | --- | --- | --- | --- |
-| 覆盖率 | `<pnpm test:coverage -- --changed>` | `<pnpm test:coverage -- --coverage.include=<prod-file>>` | 产出 `coverage/coverage-final.json` |
-| CRAP 评分 | `<pnpm test:crap -- --changed>` | `<pnpm test:crap -- --files <prod-file>>` | 默认阈值 `30` |
-| 变异测试 | `<pnpm test:mutation -- --since <ref>>` | `<pnpm test:mutation -- --mutate <prod-file>>` | 新建未跟踪文件须显式传 `--mutate` |
+| 覆盖率 | `<pnpm test:coverage --changed>` | `<pnpm test:coverage <test-file> --coverage.include=<prod-file>>` | 产出 `coverage/coverage-final.json` |
+| CRAP 评分 | `<pnpm test:crap --changed>` | `<pnpm test:crap --files <prod-file>>` | 默认阈值 `30` |
+| 变异测试 | `<pnpm test:mutation --incremental>`（或按 git 变更列表拼接 `--mutate <changed-prod-files>`） | `<pnpm test:mutation --mutate <prod-file>>` | 按 git 变更拼接 `--mutate` 时须包含未跟踪新建生产文件 |
 | 重复率 | `<pnpm lint:dup>` | `<npx jscpd <dir>>` | 忽略夹具、构建产物与 `.d.ts` |
-| 逃逸注释守卫 | `<pnpm lint:escape>` | `<pnpm lint:escape -- --files <files>>` | 拦截新增 ignore / disable / `.only` / `.skip` |
+| 逃逸注释守卫 | `<pnpm lint:escape>` | `<pnpm lint:escape --files <f1,f2,...>>` | 拦截新增 ignore / disable / `.only` / `.skip` |
 | 防假与边界 Lint | `<pnpm lint>` | `<npx eslint <files>>` | 含分层 Mock 边界、语义 API 与桶边界 |
 
 ## 3. Mock 边界与门禁排除声明
