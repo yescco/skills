@@ -11,7 +11,7 @@
 | **防假断言与禁跳过** | `@vitest/eslint-plugin`（ESLint v8 legacy 兼容 `eslint-plugin-vitest`，Jest 用 `eslint-plugin-jest`）：`expect-expect`、`no-conditional-expect`、`valid-expect`、`no-focused-tests`、`no-disabled-tests` | 全部单测 / 组件 / 集成测试 | 空洞/无断言用例、条件分支假绿、`.only` / `.skip` |
 | **组件语义 API** | `eslint-plugin-testing-library`（对应 React/Vue preset）+ `no-restricted-syntax` 禁 `*.vm` 成员访问 | `tests/component/specs/**/*.spec.{ts,tsx,js,jsx}`（`vm` 禁令覆盖 `support/`） | 直接访问内部实例状态、非语义脆弱 DOM 查询 |
 | **组件受限 Mock** | `no-restricted-syntax` 检查 `vi.mock` / `vi.doMock` / `jest.mock` 首参字符串（含桶入口与子路径） | `tests/component/{specs,support}/**/*.{ts,tsx,js,jsx}`、`tests/support/**/*.{ts,tsx,js,jsx}` | 越界 Mock 内部领域工具、Store、Service、Composable（防藏入 `support/`） |
-| **集成受限 Mock** | `no-restricted-syntax` 检查 `vi.mock` / `vi.doMock` / `jest.mock` 相对路径与内部别名 | `tests/integration/{specs,support}/**/*.{ts,tsx,js,jsx}`、`tests/support/**/*.{ts,tsx,js,jsx}` | Mock 内部模块冒充集成闭环（应仅用 MSW / 受控存储） |
+| **集成受限 Mock** | `no-restricted-syntax` 检查 `vi.mock` / `vi.doMock` / `jest.mock` 相对路径与内部别名 | `tests/integration/{specs,support}/**/*.{ts,tsx,js,jsx}`、`tests/support/**/*.{ts,tsx,js,jsx}` | Mock 应用系统内部模块冒充集成闭环（应仅在外部边界使用通信接发端 Mock 或通过 `.env.integration` 接入外部专业模拟设施） |
 | **E2E 防伪造后端** | `eslint-plugin-playwright`（`expect-expect`、`no-focused-test`、`no-skipped-test`）+ `no-restricted-syntax` 拦截 `page.route` / `this.page.route` / `context.route` / `this.context.route` | `tests/e2e/specs/**/*.spec.{ts,js}`（`route` 禁令覆盖 `support/`、`fixtures/`） | 滥用 `page.route` / `context.route` 伪造核心后端接口、缺失真实断言 |
 | **逃逸注释拦截** | `@eslint-community/eslint-plugin-eslint-comments`（`no-unlimited-disable`、`no-use`）+ `@typescript-eslint/ban-ts-comment` | 新测试目录（绿地项目可扩展至 `src/`）；棕地既有 `src/` 与旧测试依赖 `scripts/check-escape-comments.mjs` 拦增量 | 测试目录（及绿地源码）中的 `eslint-disable`、`@ts-ignore`、`@ts-nocheck`；棕地避免对既有生产源码全量报错 |
 | **桶文件公开边界** | `eslint-plugin-import-x`（`import-x/no-internal-modules`）或 `eslint-plugin-boundaries` | 全部源码与测试文件 | 绕过桶文件（`index.ts`）直接引用内部实现文件 |
@@ -91,6 +91,11 @@ const componentBoundaryConfig = {
 };
 
 // 3) 集成测试层：严禁 Mock 内部相对/别名模块（覆盖 specs 与 support）
+// 说明：
+// - 若集成测试使用 Playwright 独立集成项目，请在 tests/integration/specs/** 挂载 playwright/expect-expect、
+//   no-focused-test、no-skipped-test（不套用 E2E 专属的 page.route 禁令，但仍优先通过 .env.integration 将外部后端指向本地真实 Mock HTTP/WS 接发端）。
+// - 涉及串口/Socket 等硬件或协议集成时，同样严禁 vi.mock 底层通信传输库（如 serialport、net、ws）绕过真实协议栈；
+//   如需加强约束，可按项目实际依赖在下方 no-restricted-syntax 中补充禁用对应传输库名的 Mock。
 const integrationTestConfig = {
   files: [
     'tests/integration/specs/**/*.spec.{ts,tsx,js,jsx}',
@@ -102,7 +107,7 @@ const integrationTestConfig = {
       {
         selector:
           'CallExpression[callee.object.name=/^(vi|jest)$/][callee.property.name=/^(mock|doMock)$/] > Literal[value=/^(\\.|@\\/)/]',
-        message: '集成测试严禁 Mock 内部模块，请在最外层使用 MSW 或受控测试存储。',
+        message: '集成测试严禁 Mock 应用系统内部模块，请仅在系统外界使用通信接发端 Mock（如本地 HTTP/WS/Socket 服务、MSW、串口对端收发器）或通过 .env.integration 接入外部模拟设施。',
       },
     ],
   },
@@ -126,7 +131,7 @@ const sharedSupportBoundaryConfig = {
       {
         selector:
           'CallExpression[callee.object.name=/^(vi|jest)$/][callee.property.name=/^(mock|doMock)$/] > Literal[value=/^(\\.|@\\/)/]',
-        message: '共享测试支撑严禁 Mock 内部相对/别名模块，请在最外层使用 MSW 或受控测试存储。',
+        message: '共享测试支撑严禁 Mock 应用系统内部模块，请仅在系统外界使用通信接发端 Mock（如本地 HTTP/WS/Socket 服务、MSW、串口对端收发器）或通过 .env.integration 接入外部模拟设施。',
       },
     ],
   },

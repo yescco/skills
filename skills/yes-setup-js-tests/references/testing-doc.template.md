@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | 单元测试 | `<例如：tests/unit/<镜像目录>/<镜像文件>.spec.{ts,tsx,js,jsx}>` | `node` | `<pnpm test:unit>` | `<pnpm test:unit <file> -t "<name>">` |
 | 组件测试 | `<例如：tests/component/specs/<镜像目录>/<组件名>/<场景>.spec.{ts,tsx,js,jsx}>` | `<jsdom/happy-dom>` | `<pnpm test:component>` | `<pnpm test:component <file> -t "<name>">` |
-| 集成测试 | `<例如：tests/integration/specs/<镜像目录>/<场景>.spec.{ts,tsx,js,jsx}（跨模块流放 specs/flows/）>` | `<jsdom/node>` | `<pnpm test:integration>` | `<pnpm test:integration <file> -t "<name>">` |
+| 集成测试 | `<例如：tests/integration/specs/<镜像目录>/<场景>.spec.{ts,tsx,js,jsx}（跨模块流放 specs/flows/）>` | `<真实浏览器（Vitest Browser Mode / Playwright）或真实 Node/宿主进程>` | `<pnpm test:integration>` | `<pnpm test:integration <file> -t "<name>"（Vitest）或 -g "<name>"（Playwright）>` |
 | E2E 测试 | `<例如：tests/e2e/specs/<一级域>/<二级域>/<场景>.spec.{ts,js}（跨域主干流放 specs/flows/）>` | `Playwright` | `<pnpm test:e2e>` | `<pnpm test:e2e <file> -g "<name>">` |
 
 > 共享与分层夹具/支撑分别放在 `tests/{fixtures,support}` 与 `tests/<layer>/{fixtures,support}`；未启用的层级明确标注「不适用（如纯 Node 库无组件层）」或「未配置」。
@@ -35,8 +35,10 @@
 
 - **单测**：仅允许极薄外部 I/O / 时钟 / 随机数替身；严禁 Mock 被测模块自身领域逻辑。
 - **组件测**：仅最外层网络 I/O（MSW）；严禁 Mock 内部领域工具/Store/核心子组件或访问 `vm.*`。
-- **集成测**：仅最外层外部边界（MSW / 受控测试存储）；严禁 Mock 内部模块。
+- **集成测**：投入较真实运行环境，内部模块全真实装配；**仅 Mock 应用系统外界**（大多为后端或硬件通信方式的接发端，如本地 HTTP/WS/TCP/UDP Mock 服务、MSW、串口对端收发器）；系统打印机、虚拟串口对、安卓模拟器等高代价外部设施由用户通过专业软件预配并在 `.env.integration` 声明（模板见 `.env.integration.example`），严禁 Mock 内部模块或在 `.env.integration` 缺失时静默跳过。
 - **E2E**：零核心业务 Mock，直连真实运行环境与真实后端主干。
+- **集成测试外部专业设施与 `.env.integration` 清单**（无则写「无」）：
+  - `<.env.integration 变量名>`：`<外部设施说明与专业软件预配步骤，如虚拟串口对/系统打印机/安卓模拟器>`
 - **门禁排除清单**（严禁将复杂业务逻辑藏入排除目录）：
   - `<路径/glob>`：`<排除理由，如生成代码 / 第三方拷贝 / 构建产物>`
 ```
