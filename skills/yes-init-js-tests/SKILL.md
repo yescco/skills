@@ -67,7 +67,7 @@ disable-model-invocation: true
 - **范围选配**：`<如是否启用 jscpd、是否保留 1 组长期冒烟样例>`
 
 ### 拟装配方案
-- **目录与命名约定**：`<沿用既有 / 默认同位 *.test.ts + *.comp.test.{ts,tsx} + tests/integration + tests/e2e>`
+- **目录与命名约定**：`<沿用既有 / 默认 tests/unit/<镜像> + tests/{component,integration,e2e}/specs/... (*.spec.*)，配套 fixtures/ 与 support/>`
 - **拟增改 `package.json` 脚本**：`<列出 test:* 与 lint:* 具体命名及命令>`
 - **拟安装 `devDependencies`**：`<精确包名清单与用途>`
 - **拟新增 / 修改文件**：`<配置文件 + 复制 assets/*.mjs 至目标仓 scripts/>`（默认不写额外测试文档、不碰 `AGENTS.md`；仅用户明确要求时才生成如 `docs/testing.md`）
@@ -83,9 +83,9 @@ disable-model-invocation: true
 
 1. **安装依赖**：使用项目真实包管理器安装已确认的 `devDependencies`（Monorepo 共享门禁装在根仓，子包专属运行环境按子包装配）。
 2. **运行器与四层隔离**：
-   - Vitest 黄金栈配置 `projects` 隔离 `unit`（`node`）、`component`（`jsdom`/`happy-dom`）、`integration`；Playwright 独立配置 `testDir` 指向 `tests/e2e` 且避免被 Vitest/Jest 收集。
+   - Vitest 黄金栈配置 `projects` 隔离 `unit`（`node`）、`component`（`jsdom`/`happy-dom`）、`integration`；Playwright 独立配置 `testDir` 指向 `tests/e2e/specs` 且避免被 Vitest/Jest 收集。
    - 若用户选择沿用 Jest / Cypress，按 [references/stack-matrix.md](./references/stack-matrix.md) 对应配置隔离。
-   - 按需装配最小公共测试夹具（如 MSW server lifecycle `setup` 文件、Testing Library cleanup），**不塞入伪造业务 handler**。
+   - 按需将共享/分层夹具与环境 `setup` 放入 `tests/{fixtures,support}` 及 `tests/<layer>/{fixtures,support}`（如 MSW server lifecycle `setup`、Testing Library cleanup），**不塞入伪造业务 handler**。
    - Monorepo 场景：根仓提供共享基线与 `--filter` 转发脚本，各子包按自身类型启用对应层级。
 3. **防假测试与桶边界 Lint**：
    - 依据 [references/eslint-anti-fake-rules.md](./references/eslint-anti-fake-rules.md) 合入既有 ESLint Flat Config 或 `.eslintrc.*` `overrides`，确保规则只精准命中对应层级测试文件且不误伤既有业务构建。
@@ -107,7 +107,7 @@ disable-model-invocation: true
    - 若目标项目完全无可用页面/后端导致 E2E 无法现场连真后端，如实标注「配置就绪，待服务就绪实跑」，**严禁伪造 `page.route` 冒充 E2E 通过**。
 2. **反验证（证明门禁真拦截，仅用临时探针文件，绝不改既有生产源码）**：
    - 按已启用门禁逐项构造最小违规探针并实跑确认**非零退出拦截**，记录「门禁 → 探针违规点 → 关键报错/退出码」：
-     - `lint`：如在临时 `*.comp.test.ts` 中写 `wrapper.vm` 或违规 `vi.mock('../utils/...')`；
+     - `lint`：如在临时 `tests/component/specs/__probe__/__probe__.spec.ts` 中写 `wrapper.vm` 或违规 `vi.mock('../utils/...')`；
      - `lint:escape`：在临时文件写入逃逸注释（如禁用 lint / 忽略覆盖率 / `it.skip`）；
      - `test:crap`：临时高复杂度零覆盖函数，确认超过阈值报错；
      - `test:mutation`：临时弱断言测试（如只 `toBeDefined()`），确认变异体幸存且被阈值/报告检出。

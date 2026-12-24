@@ -9,10 +9,10 @@
 | 规则族 | 插件 / 规则 | 作用范围 | 拦截目标 |
 | --- | --- | --- | --- |
 | **防假断言与禁跳过** | `eslint-plugin-vitest`（或 `eslint-plugin-jest`）：`expect-expect`、`no-conditional-expect`、`valid-expect`、`no-focused-tests`、`no-disabled-tests` | 全部单测 / 组件 / 集成测试 | 空洞/无断言用例、条件分支假绿、`.only` / `.skip` |
-| **组件语义 API** | `eslint-plugin-testing-library`（对应 React/Vue preset）+ `no-restricted-syntax` 禁 `*.vm` 成员访问 | `**/*.comp.test.{ts,tsx}` | 直接访问内部实例状态、非语义脆弱 DOM 查询 |
-| **组件受限 Mock** | `no-restricted-syntax` 检查 `vi.mock` / `jest.mock` 首参字符串 | `**/*.comp.test.{ts,tsx}` | 越界 Mock 内部领域工具、Store、Service、Composable |
-| **集成受限 Mock** | `no-restricted-syntax` 检查 `vi.mock` / `jest.mock` 相对路径与内部别名 | `tests/integration/**/*.int.test.{ts,tsx}` | Mock 内部模块冒充集成闭环（应仅用 MSW / 受控存储） |
-| **E2E 防伪造后端** | `eslint-plugin-playwright`（`expect-expect`、`no-focused-test`、`no-skipped-test`）+ `no-restricted-syntax` 提示/拦截 `page.route` | `tests/e2e/**/*.e2e.spec.ts` | 滥用 `page.route` 伪造核心后端接口、缺失真实断言 |
+| **组件语义 API** | `eslint-plugin-testing-library`（对应 React/Vue preset）+ `no-restricted-syntax` 禁 `*.vm` 成员访问 | `tests/component/specs/**/*.spec.{ts,tsx,js,jsx}`（`vm` 禁令覆盖 `support/`） | 直接访问内部实例状态、非语义脆弱 DOM 查询 |
+| **组件受限 Mock** | `no-restricted-syntax` 检查 `vi.mock` / `jest.mock` 首参字符串 | `tests/component/{specs,support}/**/*.{ts,tsx,js,jsx}` | 越界 Mock 内部领域工具、Store、Service、Composable（防藏入 `support/`） |
+| **集成受限 Mock** | `no-restricted-syntax` 检查 `vi.mock` / `jest.mock` 相对路径与内部别名 | `tests/integration/{specs,support}/**/*.{ts,tsx,js,jsx}` | Mock 内部模块冒充集成闭环（应仅用 MSW / 受控存储） |
+| **E2E 防伪造后端** | `eslint-plugin-playwright`（`expect-expect`、`no-focused-test`、`no-skipped-test`）+ `no-restricted-syntax` 提示/拦截 `page.route` | `tests/e2e/specs/**/*.spec.{ts,js}`（`page.route` 禁令覆盖 `support/`、`fixtures/`） | 滥用 `page.route` 伪造核心后端接口、缺失真实断言 |
 | **逃逸注释拦截** | `@eslint-community/eslint-plugin-eslint-comments`（`no-unlimited-disable`、`no-disable`）+ `@typescript-eslint/ban-ts-comment` | 全部源码与测试文件 | 新增 `eslint-disable`、`@ts-ignore`、`@ts-nocheck` |
 | **桶文件公开边界** | `eslint-plugin-import-x`（`import-x/no-internal-modules`）或 `eslint-plugin-boundaries` | 全部源码与测试文件 | 绕过桶文件（`index.ts`）直接引用内部实现文件 |
 
@@ -28,9 +28,13 @@ import testingLibrary from 'eslint-plugin-testing-library';
 import playwright from 'eslint-plugin-playwright';
 import comments from '@eslint-community/eslint-plugin-eslint-comments';
 
-// 1) 单元 / 组件 / 集成共享防假基线（Jest 项目替换为 eslint-plugin-jest）
+// 1) 单元 / 组件 / 集成共享防假基线（棕地 *.test.* 或同位目录项目按需调整 glob；Jest 项目替换为 eslint-plugin-jest）
 const sharedTestConfig = {
-  files: ['**/*.test.{ts,tsx}', 'tests/integration/**/*.int.test.{ts,tsx}'],
+  files: [
+    'tests/unit/**/*.spec.{ts,tsx,js,jsx}',
+    'tests/component/specs/**/*.spec.{ts,tsx,js,jsx}',
+    'tests/integration/specs/**/*.spec.{ts,tsx,js,jsx}',
+  ],
   plugins: { vitest, '@eslint-community/eslint-comments': comments },
   rules: {
     'vitest/expect-expect': 'error',
@@ -42,12 +46,21 @@ const sharedTestConfig = {
   },
 };
 
-// 2) 组件测试层：语义 API + 禁 vm + 禁 Mock 内部领域目录
+// 2) 组件测试层：语义 API（specs）+ 禁 vm 与禁 Mock 内部领域目录（覆盖 specs 与 support，防绕过）
 const componentTestConfig = {
-  files: ['**/*.comp.test.{ts,tsx}'],
+  files: ['tests/component/specs/**/*.spec.{ts,tsx,js,jsx}'],
   plugins: { 'testing-library': testingLibrary },
   rules: {
     ...testingLibrary.configs['flat/vue'].rules, // React 改为 'flat/react'
+  },
+};
+
+const componentBoundaryConfig = {
+  files: [
+    'tests/component/specs/**/*.spec.{ts,tsx,js,jsx}',
+    'tests/component/support/**/*.{ts,tsx,js,jsx}',
+  ],
+  rules: {
     'no-restricted-syntax': [
       'error',
       {
@@ -63,9 +76,12 @@ const componentTestConfig = {
   },
 };
 
-// 3) 集成测试层：严禁 Mock 内部相对/别名模块
+// 3) 集成测试层：严禁 Mock 内部相对/别名模块（覆盖 specs 与 support）
 const integrationTestConfig = {
-  files: ['tests/integration/**/*.int.test.{ts,tsx}'],
+  files: [
+    'tests/integration/specs/**/*.spec.{ts,tsx,js,jsx}',
+    'tests/integration/support/**/*.{ts,tsx,js,jsx}',
+  ],
   rules: {
     'no-restricted-syntax': [
       'error',
@@ -78,14 +94,24 @@ const integrationTestConfig = {
   },
 };
 
-// 4) E2E 测试层：禁用聚焦/跳过 + 拦截 page.route 伪造核心接口
+// 4) E2E 测试层：禁用聚焦/跳过（specs）+ 拦截 page.route 伪造核心接口（覆盖 specs、support、fixtures）
 const e2eTestConfig = {
-  files: ['tests/e2e/**/*.e2e.spec.ts'],
+  files: ['tests/e2e/specs/**/*.spec.{ts,js}'],
   plugins: { playwright },
   rules: {
     'playwright/expect-expect': 'error',
     'playwright/no-focused-test': 'error',
     'playwright/no-skipped-test': 'error',
+  },
+};
+
+const e2eBoundaryConfig = {
+  files: [
+    'tests/e2e/specs/**/*.spec.{ts,js}',
+    'tests/e2e/support/**/*.{ts,js}',
+    'tests/e2e/fixtures/**/*.{ts,js}',
+  ],
+  rules: {
     'no-restricted-syntax': [
       'error',
       {

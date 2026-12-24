@@ -13,12 +13,12 @@
 
 | 测试层 | 匹配路径 / 后缀 | 运行环境 | 命令 | 单文件 / 单用例过滤语法 |
 | --- | --- | --- | --- | --- |
-| 单元测试 | `<例如：src/**/*.test.ts>` | `node` | `<pnpm test:unit>` | `<pnpm test:unit -- <file> -t "<name>">` |
-| 组件测试 | `<例如：src/**/*.comp.test.{ts,tsx}>` | `<jsdom/happy-dom>` | `<pnpm test:component>` | `<pnpm test:component -- <file> -t "<name>">` |
-| 集成测试 | `<例如：tests/integration/**/*.int.test.{ts,tsx}>` | `<jsdom/node>` | `<pnpm test:integration>` | `<pnpm test:integration -- <file> -t "<name>">` |
-| E2E 测试 | `<例如：tests/e2e/**/*.e2e.spec.ts>` | `Playwright` | `<pnpm test:e2e>` | `<pnpm test:e2e -- <file> -g "<name>">` |
+| 单元测试 | `<例如：tests/unit/<镜像目录>/<镜像文件>.spec.{ts,tsx,js,jsx}>` | `node` | `<pnpm test:unit>` | `<pnpm test:unit -- <file> -t "<name>">` |
+| 组件测试 | `<例如：tests/component/specs/<镜像目录>/<组件名>/<场景>.spec.{ts,tsx,js,jsx}>` | `<jsdom/happy-dom>` | `<pnpm test:component>` | `<pnpm test:component -- <file> -t "<name>">` |
+| 集成测试 | `<例如：tests/integration/specs/<镜像目录>/<场景>.spec.{ts,tsx,js,jsx}（跨模块流放 specs/flows/）>` | `<jsdom/node>` | `<pnpm test:integration>` | `<pnpm test:integration -- <file> -t "<name>">` |
+| E2E 测试 | `<例如：tests/e2e/specs/<一级域>/<二级域>/<场景>.spec.{ts,js}（跨域主干流放 specs/flows/）>` | `Playwright` | `<pnpm test:e2e>` | `<pnpm test:e2e -- <file> -g "<name>">` |
 
-> 未启用的层级明确标注「不适用（如纯 Node 库无组件层）」或「未配置」。
+> 共享与分层夹具/支撑分别放在 `tests/{fixtures,support}` 与 `tests/<layer>/{fixtures,support}`；未启用的层级明确标注「不适用（如纯 Node 库无组件层）」或「未配置」。
 
 ## 2. 防假测试与质量门禁
 

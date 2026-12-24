@@ -7,7 +7,7 @@
  * Usage:
  *   node scripts/check-escape-comments.mjs
  *   node scripts/check-escape-comments.mjs --base main
- *   node scripts/check-escape-comments.mjs --files src/a.ts,src/a.test.ts
+ *   node scripts/check-escape-comments.mjs --files src/a.ts,tests/unit/a.spec.ts
  */
 
 import { execFileSync } from 'node:child_process';
@@ -16,7 +16,7 @@ import { basename, resolve } from 'node:path';
 
 const CODE_EXT_RE = /\.(?:[cm]?[jt]s|[jt]sx|vue|svelte)$/i;
 const TYPE_TEST_RE = /\.test-d\.(?:[cm]?[jt]s|[jt]sx)$/i;
-const TEST_FILE_RE = /(?:^|\/)(?:__tests__|tests)\/.*\.(?:test|spec)\.(?:[cm]?[jt]s|[jt]sx)$|\.(?:test|spec)\.(?:[cm]?[jt]s|[jt]sx)$|\.comp\.test\.(?:[cm]?[jt]s|[jt]sx)$|\.int\.test\.(?:[cm]?[jt]s|[jt]sx)$|\.e2e\.spec\.(?:[cm]?[jt]s|[jt]sx)$/i;
+const TEST_FILE_RE = /(?:^|\/)(?:__tests__|tests)\/.*\.(?:test|spec)\.(?:[cm]?[jt]s|[jt]sx)$|\.(?:test|spec)\.(?:[cm]?[jt]s|[jt]sx)$/i;
 const IGNORED_PATH_RE = /(?:^|\/)(?:node_modules|dist|build|coverage|\.yes-spec|\.git)\/|(?:^|\/)(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb)$/i;
 const SELF_BASENAME = 'check-escape-comments.mjs';
 

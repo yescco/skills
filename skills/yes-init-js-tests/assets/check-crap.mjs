@@ -19,7 +19,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const SOURCE_EXT_RE = /\.(?:[cm]?[jt]s|[jt]sx|vue)$/i;
-const TEST_FILE_RE = /(?:^|\/)(?:__tests__|tests)\/.*\.(?:test|spec)\.(?:[cm]?[jt]s|[jt]sx)$|\.(?:test|spec|test-d)\.(?:[cm]?[jt]s|[jt]sx)$|\.comp\.test\.(?:[cm]?[jt]s|[jt]sx)$|\.int\.test\.(?:[cm]?[jt]s|[jt]sx)$|\.e2e\.spec\.(?:[cm]?[jt]s|[jt]sx)$/i;
+const TEST_FILE_RE = /(?:^|\/)(?:__tests__|tests)\/|\.(?:test|spec|test-d)\.(?:[cm]?[jt]s|[jt]sx)$/i;
 const IGNORED_PATH_RE = /(?:^|\/)(?:node_modules|dist|build|coverage|\.yes-spec|\.git)\/|\.d\.[cm]?ts$/i;
 
 function printHelp() {

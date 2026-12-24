@@ -39,14 +39,45 @@
 
 ## 4. 默认目录与文件命名约定
 
-**沿用项目既有测试目录与命名习惯优先**。仅当目标项目尚无测试约定（或绿地新建）时，采用以下默认布局：
+**沿用项目既有测试目录与命名习惯优先**（例如既有 `*.test.*` 或同位测试）。仅当目标项目尚无测试约定（或绿地新建）时，默认统一使用 **`*.spec.*`** 后缀与 **`tests/{unit,component,integration,e2e}`** 四层结构，按职责分离 `specs/`、`fixtures/` 与 `support/`：
 
 | 测试层 | 默认落盘位置 | 运行环境 | 说明 |
 | --- | --- | --- | --- |
-| **单元测试** | 同位 `*.test.ts`（排除 `*.comp.test.*` 与 `*.int.test.*`） | `node` | 极速反馈，聚焦纯函数、领域工具与状态模块公开契约 |
-| **组件测试** | 同位 `*.comp.test.{ts,tsx}` | `jsdom` / `happy-dom` | 使用显式 `.comp.` 后缀（而非 `.tsx`），确保 Vue `.ts` 组件测试与 React `.tsx` 组件测试均可被精确分流 |
-| **集成测试** | 独立 `tests/integration/**/*.int.test.{ts,tsx}` | `jsdom`（前端）或 `node`（服务端） | 跨模块真实装配 + 外层 MSW/受控测试存储 |
-| **E2E 测试** | 独立 `tests/e2e/**/*.e2e.spec.ts` | Playwright | 独立于 Vitest/Jest 收集路径，避免运行器互串 |
+| **单元测试** | `tests/unit/<镜像目录>/<镜像文件>.spec.{ts,tsx,js,jsx}` | `node` | 镜像 `src/` 目录结构，极速聚焦纯函数、领域工具、Composable 与状态模块公开契约 |
+| **组件测试** | `tests/component/specs/<镜像目录>/<组件名>/<场景>.spec.{ts,tsx,js,jsx}` | `jsdom` / `happy-dom` | 镜像 `src/` 目录定位具体组件，避免全局与页面私有组件重名（目录入口如 `UserCard/index.vue` 直接落 `.../UserCard/<场景>.spec.*`，不重套；Vue 常用 `.ts/.js`，React 常用 `.tsx/.jsx`） |
+| **集成测试** | `tests/integration/specs/<镜像目录>/<场景>.spec.{ts,tsx,js,jsx}`（跨页/跨模块流放 `specs/flows/<业务域>/<场景>.spec.*`） | `jsdom`（前端）或 `node`（服务端） | 页面级镜像 `pages/...`、非页面/服务端镜像对应模块目录（如 `services/auth`），横切多模块链路归 `flows/`；跨模块真实装配 + 外层 MSW/受控测试存储 |
+| **E2E 测试** | `tests/e2e/specs/<一级域>/<二级域>/<场景>.spec.{ts,js}`（跨多域主干旅程放 `specs/flows/<主干链路>/<场景>.spec.{ts,js}`） | Playwright | 对齐用户可见功能域/主路由（不硬镜像 `src/`，防重构抖动），跨页主干流归 `flows/`；独立于 Vitest/Jest 收集路径 |
+
+推荐配套目录树（按实际启用层级裁剪，未用到的可选目录不必提前建空壳）：
+
+```text
+tests/
+├── fixtures/                                                 # 跨层共享测试数据、工厂函数与领域样本构建器
+├── support/                                                  # 跨层共享支撑（MSW server/基础 handlers、时钟/存储替身、通用 setup）
+├── unit/
+│   ├── <镜像目录>/<镜像文件>.spec.{ts,tsx,js,jsx}             # 镜像 src/ 结构（node 环境）
+│   └── fixtures/                                             # （可选）单测专属纯数据夹具
+├── component/
+│   ├── specs/<镜像目录>/<组件名>/<场景>.spec.{ts,tsx,js,jsx}  # 镜像源码目录定位组件，按场景拆文件
+│   ├── fixtures/                                             # （可选）组件专属 props / 渲染夹具
+│   └── support/                                              # 组件渲染包装器（自定义 render、Provider/Router/Store/i18n 装配、setup）
+├── integration/
+│   ├── specs/
+│   │   ├── <镜像目录>/<场景>.spec.{ts,tsx,js,jsx}             # 页面级镜像 pages/...，非页面镜像对应模块目录（如 services/auth）
+│   │   └── flows/<业务域>/<场景>.spec.{ts,tsx,js,jsx}         # （可选）跨页/跨模块横切协作链路
+│   ├── fixtures/                                             # （可选）集成场景种子数据 / 多接口组合夹具
+│   └── support/                                              # 集成装配脚手架（真实应用/路由/Store 引导、受控测试存储、MSW 场景 handler）
+└── e2e/
+    ├── specs/
+    │   ├── <一级域>/<二级域>/<场景>.spec.{ts,js}              # 对齐用户可见功能域/主路由（不硬镜像 src/）
+    │   └── flows/<主干链路>/<场景>.spec.{ts,js}               # （可选）跨多域完整用户旅程
+    ├── fixtures/                                             # （可选）测试账号/上传样本及 Playwright test.extend fixtures
+    └── support/                                              # E2E 支撑（Page Objects、登录态 storageState、通用断言与环境辅助）
+```
+
+> **运行器与边界约束**：
+> - Vitest `projects` 分别匹配 `tests/unit/**/*.spec.{ts,tsx,js,jsx}`、`tests/component/specs/**/*.spec.{ts,tsx,js,jsx}` 与 `tests/integration/specs/**/*.spec.{ts,tsx,js,jsx}`，并各自挂载对应 `support/setup.*`；Playwright `testDir` 指向 `tests/e2e/specs`。
+> - `fixtures/` 只放纯数据与测试侧构建器；`support/` 只放环境/渲染/Page Object 脚手架，**严禁在 `support/` 或 `fixtures/` 中偷藏越界 `vi.mock`/`jest.mock` 或核心业务 `page.route` 假响应**（ESLint 规则须同步覆盖 `specs/`、`support/` 与 E2E `fixtures/`）。
 
 ## 5. `package.json` 标准化脚本契约
 
