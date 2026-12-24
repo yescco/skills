@@ -20,7 +20,7 @@ import { pathToFileURL } from 'node:url';
 
 const SOURCE_EXT_RE = /\.(?:[cm]?[jt]s|[jt]sx|vue)$/i;
 const TEST_FILE_RE = /(?:^|\/)(?:__tests__|tests)\/|\.(?:test|spec|test-d)\.(?:[cm]?[jt]s|[jt]sx)$/i;
-const IGNORED_PATH_RE = /(?:^|\/)(?:node_modules|dist|build|coverage|\.yes-spec|\.git)\/|\.d\.[cm]?ts$/i;
+const IGNORED_PATH_RE = /(?:^|\/)(?:node_modules|dist|build|coverage|scripts|\.yes-spec|\.git|\.stryker-tmp|playwright-report|test-results)\/|\.d\.[cm]?ts$|\.config\.[cm]?[jt]s$/i;
 
 function printHelp() {
   console.log(`Usage: node check-crap.mjs [options]
@@ -49,7 +49,9 @@ function parseArgs(argv) {
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === '--help' || arg === '-h') {
+    if (arg === '--') {
+      continue;
+    } else if (arg === '--help' || arg === '-h') {
       opts.help = true;
     } else if (arg === '--changed') {
       opts.changed = true;
@@ -72,6 +74,10 @@ function parseArgs(argv) {
     } else if (arg === '--files') {
       const value = argv[++i] ?? '';
       opts.files.push(...value.split(',').map((s) => s.trim()).filter(Boolean));
+      while (i + 1 < argv.length && !argv[i + 1].startsWith('-')) {
+        const nextVal = argv[++i];
+        opts.files.push(...nextVal.split(',').map((s) => s.trim()).filter(Boolean));
+      }
     } else if (arg.startsWith('--files=')) {
       const value = arg.slice('--files='.length);
       opts.files.push(...value.split(',').map((s) => s.trim()).filter(Boolean));
@@ -91,8 +97,8 @@ function toPosix(p) {
   return p.replace(/\\/g, '/');
 }
 
-function normalizeAbsKey(p) {
-  const normalized = toPosix(resolve(p));
+function normalizeAbsKey(p, baseDir = process.cwd()) {
+  const normalized = toPosix(resolve(baseDir, p));
   return process.platform === 'win32' ? normalized.toLowerCase() : normalized;
 }
 
@@ -124,7 +130,7 @@ async function loadTypeScript(rootDir) {
 }
 
 function runGit(args, cwd) {
-  return execFileSync('git', args, {
+  return execFileSync('git', ['-c', 'core.quotepath=false', ...args], {
     cwd,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -144,18 +150,22 @@ function collectChangedFiles(rootDir, baseRef) {
   const files = new Set();
 
   if (baseRef) {
-    const out = runGit(['diff', '--name-only', '--diff-filter=ACMR', baseRef], rootDir);
+    const out = runGit(['diff', '--relative', '--name-only', '--diff-filter=ACMR', baseRef], rootDir);
     for (const line of out.split(/\r?\n/)) {
       if (line.trim()) files.add(line.trim());
     }
   } else if (hasGitHead(rootDir)) {
-    const diffHead = runGit(['diff', '--name-only', '--diff-filter=ACMR', 'HEAD'], rootDir);
+    const diffHead = runGit(['diff', '--relative', '--name-only', '--diff-filter=ACMR', 'HEAD'], rootDir);
     for (const line of diffHead.split(/\r?\n/)) {
       if (line.trim()) files.add(line.trim());
     }
   } else {
-    const cached = runGit(['diff', '--cached', '--name-only', '--diff-filter=ACMR'], rootDir);
+    const cached = runGit(['diff', '--relative', '--cached', '--name-only', '--diff-filter=ACMR'], rootDir);
     for (const line of cached.split(/\r?\n/)) {
+      if (line.trim()) files.add(line.trim());
+    }
+    const unstaged = runGit(['diff', '--relative', '--name-only', '--diff-filter=ACMR'], rootDir);
+    for (const line of unstaged.split(/\r?\n/)) {
       if (line.trim()) files.add(line.trim());
     }
   }
@@ -181,13 +191,13 @@ function getScriptKind(ts, filePath, langHint = '') {
 
 function extractVueScripts(sourceText) {
   const blocks = [];
-  const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  const re = /<script\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/script>/gi;
   let match;
   while ((match = re.exec(sourceText)) !== null) {
     const attrs = match[1] ?? '';
     const content = match[2] ?? '';
     const langMatch = /\blang\s*=\s*["']?([a-z0-9]+)["']?/i.exec(attrs);
-    const openTagEnd = match.index + match[0].indexOf('>') + 1;
+    const openTagEnd = match.index + '<script'.length + attrs.length + 1;
     const prefix = sourceText.slice(0, openTagEnd);
     const startLineOffset = prefix.split(/\r?\n/).length - 1;
     blocks.push({
@@ -418,7 +428,7 @@ async function main() {
   const rawCoverage = JSON.parse(readFileSync(coveragePath, 'utf8'));
   const coverageByKey = new Map();
   for (const [covFile, entry] of Object.entries(rawCoverage)) {
-    coverageByKey.set(normalizeAbsKey(covFile), entry);
+    coverageByKey.set(normalizeAbsKey(covFile, rootDir), entry);
   }
 
   let checkedFiles = 0;
@@ -438,7 +448,7 @@ async function main() {
     }
     checkedFiles += 1;
 
-    const covEntry = coverageByKey.get(normalizeAbsKey(absPath));
+    const covEntry = coverageByKey.get(normalizeAbsKey(absPath, rootDir));
     if (covEntry) {
       coveredFiles += 1;
     }
