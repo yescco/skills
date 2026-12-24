@@ -20,7 +20,6 @@ const SKILLS_DIR = join(REPO_ROOT, 'skills');
 
 const SYNC_MAP = {
   'public-boundary.md': [
-    'yes-setup-js-tests',
     'yes-spec',
     'yes-tdd-by-spec',
     'yes-tdd',
@@ -28,7 +27,6 @@ const SYNC_MAP = {
     'yes-code-review',
   ],
   'anti-fake-test.md': [
-    'yes-setup-js-tests',
     'yes-tdd-by-spec',
     'yes-tdd',
     'yes-backfill-tests',

@@ -2,7 +2,7 @@
 
 # 代码单元与公开边界（公共工程约定）
 
-本规则统一约束 `yes-setup-js-tests`、`yes-spec`、`yes-tdd-by-spec`、`yes-tdd`、`yes-backfill-tests` 与 `yes-code-review` 对模块公开契约与内部实现的判定口径。**业务模块、技术目录与当前消费者数量均不决定公开性**。
+本规则统一约束 `yes-spec`、`yes-tdd-by-spec`、`yes-tdd`、`yes-backfill-tests` 与 `yes-code-review` 对模块公开契约与内部实现的判定口径。**业务模块、技术目录与当前消费者数量均不决定公开性**。
 
 ## 桶文件公开边界判定表
 
