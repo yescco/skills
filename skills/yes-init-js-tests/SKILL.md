@@ -22,9 +22,10 @@ disable-model-invocation: true
 3. **黄金栈默认 + 棕地渐进兼容**：
    - 绿地或缺失能力时默认按黄金栈装配（详见 [references/stack-matrix.md](./references/stack-matrix.md)）。
    - 已有既有目录约定、脚本命名风格（如 `test:cov` / `test:comp`）、Jest、ESLint v8 或 Cypress 时，优先如实盘点并给出「渐进沿用 vs 迁移黄金栈」交用户裁决；**严禁擅自推倒迁移或删改既有有效测试**。
-4. **生产零篡改与工作区保护**：
+4. **生产零篡改、文档克制与工作区保护**：
    - 绝不修改既有生产业务逻辑代码，不擅自创建/修改 `.yes-spec/`，绝不执行 `git commit`。
    - 基建反验证一律使用**临时探针文件**，验证完彻底删除并核验无残留。
+   - **以 `package.json` 与工具配置文件为唯一事实源**：默认不额外写入测试说明文档，**默认完全不碰 `AGENTS.md`**；仅在用户明确要求时才生成独立测试说明文档（如 `docs/testing.md`），且仅当项目已有 `AGENTS.md` 并经用户明确同意时，最多在其中挂一行索引链接（严禁往 `AGENTS.md` 塞测试正文与表格）。
 
 ## 必读公共工程约定与本技能资产
 
@@ -34,7 +35,7 @@ disable-model-invocation: true
 - [references/anti-fake-test.md](./references/anti-fake-test.md)：四层防假测试 Mock/API 边界、逃逸注释与防 Reward Hacking 红线。
 - [references/stack-matrix.md](./references/stack-matrix.md)：黄金栈默认、项目形态（前端/Node/Monorepo）、棕地兼容、目录命名与 `test:*`/`lint:*` 脚本契约。
 - [references/eslint-anti-fake-rules.md](./references/eslint-anti-fake-rules.md)：ESLint Flat Config 与 Legacy `.eslintrc.*` 分层防假与桶边界规则参考。
-- [references/agents-testing-contract.template.md](./references/agents-testing-contract.template.md)：写入目标项目 `AGENTS.md`（或指定文档）的测试契约速查模板。
+- [references/testing-doc.template.md](./references/testing-doc.template.md)：（按需）仅在用户明确要求生成独立测试说明文档（如 `docs/testing.md`）时参考，默认不读取、不写入 `AGENTS.md`。
 - [assets/check-crap.mjs](./assets/check-crap.mjs)：轻量 CRAP 评分脚本模板（复用项目 `typescript` AST 圈复杂度 × Istanbul `coverage-final.json`）。
 - [assets/check-escape-comments.mjs](./assets/check-escape-comments.mjs)：增量逃逸注释守卫脚本模板（仅扫 git diff 新增行 + 未跟踪文件）。
 
@@ -63,13 +64,13 @@ disable-model-invocation: true
 
 ### 需裁决项（无则写「无」）
 - **棕地兼容**：`<如 Jest / ESLint v8 / Cypress 既有配置 → (a) 渐进沿用 / (b) 迁移黄金栈>`
-- **范围选配**：`<如是否启用 jscpd、是否将契约写入 AGENTS.md、是否保留 1 组长期冒烟样例>`
+- **范围选配**：`<如是否启用 jscpd、是否保留 1 组长期冒烟样例>`
 
 ### 拟装配方案
 - **目录与命名约定**：`<沿用既有 / 默认同位 *.test.ts + *.comp.test.{ts,tsx} + tests/integration + tests/e2e>`
 - **拟增改 `package.json` 脚本**：`<列出 test:* 与 lint:* 具体命名及命令>`
 - **拟安装 `devDependencies`**：`<精确包名清单与用途>`
-- **拟新增 / 修改文件**：`<配置文件 + 复制 assets/*.mjs 至目标仓 scripts/ + 可选 AGENTS.md>`
+- **拟新增 / 修改文件**：`<配置文件 + 复制 assets/*.mjs 至目标仓 scripts/>`（默认不写额外测试文档、不碰 `AGENTS.md`；仅用户明确要求时才生成如 `docs/testing.md`）
 
 请确认以上装配方案与裁决项，确认后开始分片落地。
 ```
@@ -111,7 +112,7 @@ disable-model-invocation: true
      - `test:crap`：临时高复杂度零覆盖函数，确认超过阈值报错；
      - `test:mutation`：临时弱断言测试（如只 `toBeDefined()`），确认变异体幸存且被阈值/报告检出。
    - 反验证完成后**立即彻底删除全部临时探针文件与临时报告产物**（若用户确认保留 1 组长期冒烟样例，仅保留合法合规的正向样例），并运行 `git status --short` 确认零探针残留。
-3. **沉淀契约与交接**：
-   - 若用户已确认写入文档，依据 [references/agents-testing-contract.template.md](./references/agents-testing-contract.template.md) 将经实测验证的真实命令、过滤语法、Mock 边界与排除清单写入目标项目 `AGENTS.md`（或指定文档）。
+3. **交付报告与交接**：
+   - 默认不生成额外测试说明文档、完全不碰 `AGENTS.md`；仅当用户**明确要求**生成独立测试说明文档时，才依据 [references/testing-doc.template.md](./references/testing-doc.template.md) 写入独立文档（如 `docs/testing.md`），且仅当已有 `AGENTS.md` 并获用户明确同意时，最多在其中追加一行索引链接。
    - 输出简洁交付报告：已装配层级与门禁状态表、正反验证证据表、真实定向命令速查、已知限制/历史豁免项。
    - **绝不擅自执行 `git commit`**；提示后续可用 `yes-code-review` 审查配置变更、`yes-commit` 分步提交，或直接衔接 `yes-spec` / `yes-tdd` / `yes-backfill-tests`。

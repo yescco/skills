@@ -16,7 +16,7 @@
 | **逃逸注释拦截** | `@eslint-community/eslint-plugin-eslint-comments`（`no-unlimited-disable`、`no-disable`）+ `@typescript-eslint/ban-ts-comment` | 全部源码与测试文件 | 新增 `eslint-disable`、`@ts-ignore`、`@ts-nocheck` |
 | **桶文件公开边界** | `eslint-plugin-import-x`（`import-x/no-internal-modules`）或 `eslint-plugin-boundaries` | 全部源码与测试文件 | 绕过桶文件（`index.ts`）直接引用内部实现文件 |
 
-> **棕地兼容说明**：若目标项目存在大量历史 `eslint-disable` 或历史绕桶导入，可在 ESLint 配置中仅对新文件/严格目录设 `error` 或结合 `scripts/check-escape-comments.mjs` 拦截 **diff 新增项**，并在 `AGENTS.md` 明确记录历史豁免范围与理由，禁止静默放行新代码。
+> **棕地兼容说明**：若目标项目存在大量历史 `eslint-disable` 或历史绕桶导入，可在 ESLint 配置中仅对新文件/严格目录设 `error` 或结合 `scripts/check-escape-comments.mjs` 拦截 **diff 新增项**，并在交付报告（或经用户明确要求生成的独立测试文档，如 `docs/testing.md`）中明确记录历史豁免范围与理由，禁止静默放行新代码。
 
 ## 2. ESLint Flat Config（`eslint.config.mjs`）片段模板
 
@@ -111,4 +111,4 @@ const e2eTestConfig = {
 若项目存在约定桶文件目录（如 `src/{utils,components,composables,services,store}/*/` 含 `index.ts`）：
 
 - 使用 `eslint-plugin-import-x` 的 `import-x/no-internal-modules`（或 `eslint-plugin-boundaries` 的 `boundaries/element-types`）配置 `allow` / `forbid` 模式，禁止外部文件跨目录直接引用桶内私有源文件（允许同模块内部相对引用与外部经由桶文件导入）。
-- 若目标项目并非桶文件架构，不强行启用该规则；在阶段一方案与 `AGENTS.md` 中如实声明。
+- 若目标项目并非桶文件架构，不强行启用该规则；在阶段一方案与交付报告中如实声明。

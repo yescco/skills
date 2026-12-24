@@ -100,7 +100,7 @@ skills/
 │   │   ├── public-boundary.md                     # 由 shared/ 自动同步
 │   │   ├── stack-matrix.md
 │   │   ├── eslint-anti-fake-rules.md
-│   │   └── agents-testing-contract.template.md
+│   │   └── testing-doc.template.md
 │   └── assets/
 │       ├── check-crap.mjs
 │       └── check-escape-comments.mjs
