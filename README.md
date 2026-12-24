@@ -8,6 +8,7 @@
 
 | 技能 | 定位与简介 |
 | --- | --- |
+| [`yes-init-js-tests`](skills/yes-init-js-tests/SKILL.md) | 面向 JS/TS 项目（前端/纯 TS·Node/Monorepo）搭建或补齐「单测/组件/集成/E2E」四层测试体系与防假门禁（覆盖率、CRAP、Stryker 变异、jscpd、逃逸守卫、防假 Lint 与桶边界）；黄金栈默认 + 兼容 Jest/ESLint v8，先侦察确认再装配并做正反烟雾验证。 |
 | [`yes-spec`](skills/yes-spec/SKILL.md) | 项目惯例实证侦察 + 逐题访谈，产出作为 0→1 初始蓝图的技术规格说明书（`.yes-spec/tech-spec-<task-slug>.md`）。 |
 | [`yes-tdd-by-spec`](skills/yes-tdd-by-spec/SKILL.md) | 依据冻结的 TechSpec，由主 Agent 拆解垂直切片并派发全新实现子 Agent 按严格 TDD 从零实现功能（支持断点续跑）。 |
 | [`yes-tdd`](skills/yes-tdd/SKILL.md) | 面向 Bug 修复、用户验收反馈与快速迭代的轻量 TDD；默认以现有代码与测试为唯一事实源，不依赖也不维护 TechSpec，先整理需新增/修改/删除的测试用例清单经用户确认，再按垂直切片小循环迭代。 |
@@ -23,6 +24,15 @@
 ## 推荐工作流组合
 
 核心理念：**TechSpec 仅作为 0→1 建功能的初始蓝图**；初始测试与实现代码落地后，**事实源即回归代码与测试本身**，后续验收修改不再维护沉重的 Delta Spec。
+
+### 0. 前置：搭建 JS/TS 分层测试与防假门禁基建
+
+```text
+yes-init-js-tests → yes-code-review → yes-commit
+```
+
+1. 面向尚未搭建或缺少防假门禁的 JS/TS 项目，用 `yes-init-js-tests` 只读侦察并确认方案，分片装配四层测试、防假 Lint、`check-crap` / Stryker / `jscpd` / 逃逸守卫，并完成正反烟雾验证；
+2. 审查配置变更后提交，后续即可平滑衔接 `yes-spec` / `yes-tdd-by-spec` / `yes-tdd` / `yes-backfill-tests`。
 
 ### 1. 完整新功能（0→1）
 
@@ -83,6 +93,17 @@ shared/                                            # 跨技能共享约定的唯
 scripts/
 └── sync-shared.mjs                                # 同步 shared/ 为各技能 references/ 物理副本（--check 防漂移）
 skills/
+├── yes-init-js-tests/
+│   ├── SKILL.md
+│   ├── references/
+│   │   ├── anti-fake-test.md                      # 由 shared/ 自动同步
+│   │   ├── public-boundary.md                     # 由 shared/ 自动同步
+│   │   ├── stack-matrix.md
+│   │   ├── eslint-anti-fake-rules.md
+│   │   └── agents-testing-contract.template.md
+│   └── assets/
+│       ├── check-crap.mjs
+│       └── check-escape-comments.mjs
 ├── yes-spec/
 │   ├── SKILL.md
 │   └── references/
@@ -140,6 +161,7 @@ npx skills add yescco/skills
 按需安装单个或多个技能（每个技能均可独立工作）：
 
 ```bash
+npx skills add yescco/skills --skill yes-init-js-tests
 npx skills add yescco/skills --skill yes-spec
 npx skills add yescco/skills --skill yes-tdd-by-spec
 npx skills add yescco/skills --skill yes-tdd
