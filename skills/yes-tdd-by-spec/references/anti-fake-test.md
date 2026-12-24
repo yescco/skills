@@ -2,7 +2,7 @@
 
 # 分层防假测试边界与反作弊红线（公共工程约定）
 
-本规则统一约束 `yes-tdd-by-spec`、`yes-tdd`、`yes-backfill-tests` 与 `yes-code-review`。
+本规则统一约束 `yes-setup-js-tests`、`yes-tdd-by-spec`、`yes-tdd`、`yes-backfill-tests` 与 `yes-code-review`。
 
 **默认工程前提**：目标项目已搭建「单元测试 / 组件测试 / 集成测试 / E2E 测试」四层分层测试体系及对应防假测试质量门禁（如单测覆盖率、CRAP 评分、变异测试、防假测试 Lint）。若某层工具或运行环境在当前项目未配置，须如实报告，严禁静默跳过或造假。
 
