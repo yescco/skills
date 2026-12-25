@@ -24,11 +24,94 @@
 - 不包含优惠券叠加计算、满减促销引擎与运费估算；
 - 不包含提交订单后的支付与售后流程。
 
-## 2. 需求规格
+## 2. 总体方案与架构总览
 
-### 2.1 术语
+### 2.1 变更后目录树
 
-> 锁定本任务核心业务概念的唯一英文用词；`§3`–`§4` 的类型、字段、函数、路由、事件、文件名与后续实现均须严格沿用。
+```text
+# 图例：[+] 新增  [~] 修改（仅展示变更后最终结构；删除项记于 §2.3 模块清单）
+src/
+├── api/trade/
+│   └── [+] cart.ts                # 既有后端购物车 API 薄绑定
+├── pages/cart/
+│   ├── components/
+│   │   └── [+] CartItemRow.vue    # 单条商品交互组件
+│   └── [+] index.vue              # 购物车页面容器入口
+├── store/trade/
+│   └── [+] cart.ts                # 登录/游客双轨状态编排与并发队列
+├── types/trade/
+│   └── [+] cart.ts                # 购物车共享模型与领域错误类
+└── utils/cart/
+    ├── [+] calculator.ts          # 校验、合并截断与精确计价纯函数
+    └── [+] guestStorage.ts        # 游客本地缓存安全读写
+```
+
+### 2.2 关键取舍
+
+- **登录合并遇库存上限直接截断并提示，而非弹窗逐项阻塞**：优先保障登录流畅度，对被截断的 SKU 给出非阻断提示。
+
+### 2.3 模块清单与依赖拓扑
+
+| 变更 | 文件路径 | 职责 | 公开符号 |
+| --- | --- | --- | --- |
+| 新增 | `src/types/trade/cart.ts` | 购物车共享模型与领域错误类 | `CartItemDTO`、`CartTotals`、`CartDomainError` 等 |
+| 新增 | `src/utils/cart/calculator.ts` | 校验、合并截断与精确计价纯函数 | `validateQuantity`、`calculateCartTotals`、`addOrMergeItem` |
+| 新增 | `src/utils/cart/guestStorage.ts` | 游客本地缓存安全读写 | `GUEST_CART_STORAGE_KEY`、`loadGuestCart`、`saveGuestCart`、`clearGuestCart` |
+| 新增 | `src/api/trade/cart.ts` | 既有后端购物车 API 薄绑定 | `fetchCart`、`updateCartItem`、`removeCartItems`、`mergeCart` |
+| 新增 | `src/store/trade/cart.ts` | 登录/游客双轨状态编排与并发队列 | `useCartStore` |
+| 新增 | `src/pages/cart/components/CartItemRow.vue` | 单条商品交互组件 | 默认导出组件 |
+| 新增 | `src/pages/cart/index.vue` | 购物车页面容器入口 | 默认导出页面 |
+
+```mermaid
+flowchart LR
+  Page["pages/cart/index.vue"] --> Row["pages/cart/components/CartItemRow.vue"]
+  Page --> Store["store/trade/cart.ts"]
+  Store --> Api["api/trade/cart.ts"]
+  Store --> Calc["utils/cart/calculator.ts"]
+  Store --> Storage["utils/cart/guestStorage.ts"]
+  Store -.-> Types["types/trade/cart.ts"]
+  Calc -.-> Types
+  Storage -.-> Types
+  Types -.-> Dict["constants/trade/dict.ts"]
+```
+
+### 2.4 核心流转
+
+#### `FLOW-1`：登录成功合并游客购物车（含失败保留与重试）
+
+```mermaid
+sequenceDiagram
+  participant Auth as store/account/auth
+  participant Store as store/trade/cart
+  participant Storage as utils/cart/guestStorage
+  participant Api as api/trade/cart
+  participant Page as pages/cart/index.vue
+
+  Auth->>Store: LOGIN_SUCCESS → syncOnLogin()
+  Store->>Storage: loadGuestCart()
+  Storage-->>Store: guestItems
+  alt guestItems 非空
+    Store->>Api: mergeCart(guestItems)
+    alt 合并成功
+      Api-->>Store: MergeItemsResult
+      Store->>Storage: clearGuestCart()
+      Store-->>Page: 更新 items（有截断则提示）
+    else 合并失败
+      Api--xStore: 错误（保留本地缓存）
+      Store-->>Page: hasPendingGuestMerge = true，展示“重试同步”
+      Page->>Store: retryMergeGuestCart()
+    end
+  else guestItems 为空
+    Store->>Api: fetchCart()
+    Api-->>Store: CartItemDTO[]
+  end
+```
+
+## 3. 需求规格与系统验收
+
+### 3.1 术语
+
+> 锁定本任务核心业务概念的唯一英文用词；`§2` 与 `§4` 的文件名、模块名、类型、字段、函数、路由、事件及后续实现均须严格沿用。
 
 | 术语 | 英文标准词 | 排除同义词 | 精确定义与依据 |
 | --- | --- | --- | --- |
@@ -38,7 +121,7 @@
 | **游客购物车** | `guestCart` | `localCart`、`tempCart`、`anonCart` | 未登录时保存在客户端本地的版本化快照，登录后合并至账号购物车并清空（本轮约定）。 |
 | **移除（购物车项）** | `remove` | `delete`（HTTP `DELETE` 协议动词除外） | 从购物车中删除指定 `skuId` 条目的领域动作与组件事件（本轮约定）。 |
 
-### 2.2 业务规则与不变量
+### 3.2 业务规则与不变量
 
 | 编号 | 规则 | 边界 / 非法态 |
 | --- | --- | --- |
@@ -48,11 +131,7 @@
 | `REQ-4` | 游客态操作持久化至本地；登录后自动合并至账号购物车并清空本地缓存。 | 合并请求失败须保留本地缓存并提供重试入口。 |
 | `REQ-5` | 同一 SKU 连续改数量时防并发乱序，服务端失败须回滚至确认值。 | 切号或登出立即清空内存态防止串号。 |
 
-### 2.3 关键取舍
-
-- **登录合并遇库存上限直接截断并提示，而非弹窗逐项阻塞**：优先保障登录流畅度，对被截断的 SKU 给出非阻断提示。
-
-### 2.4 集成验收
+### 3.3 集成验收
 
 | 编号 | 可观测断言 |
 | --- | --- |
@@ -60,17 +139,17 @@
 | `AC-INT-2` | 游客态加购后登录账号，本地游客商品自动合并至账号购物车且本地缓存被清空。 |
 | `AC-INT-3` | 退出当前账号并切换另一账号进入购物车，彼此购物车数据严格隔离且不串号。 |
 
-### 2.5 端到端（E2E）验收
+### 3.4 端到端（E2E）验收
 
 | 编号 | 可观测断言 |
 | --- | --- |
 | `AC-E2E-1` | 登录真实系统后加购、改数量并点击“去结算”，结算确认页展示一致的商品清单与应付总额。 |
 
-## 3. 数据模型与接口规格
+## 4. 数据模型与接口契约
 
-### 3.1 公共模型与字段
+### 4.1 公共模型与字段
 
-- `CONTRACT-1`（`src/types/trade/cart.ts`，复用 `src/constants/trade/dict.ts` 中的商品状态字典常量；领域错误类 `CartDomainError` 见 `§3.5`）：
+- `CONTRACT-1`（`src/types/trade/cart.ts`，复用 `src/constants/trade/dict.ts` 中的商品状态字典常量；领域错误类 `CartDomainError` 见 `§4.5`）：
 
 ```ts
 import type { CART_ITEM_STATUS } from '@/constants/trade/dict'
@@ -107,7 +186,7 @@ export interface MergeItemsResult {
 }
 ```
 
-### 3.2 跨边界通信与持久化契约
+### 4.2 跨边界通信与持久化契约
 
 - `CONTRACT-2`（`src/api/trade/cart.ts`，既有后端 HTTP 端点薄绑定，沿用 `src/http/client.ts` 统一鉴权与错误拦截，不单列单元验收）：
   - `fetchCart(): Promise<CartItemDTO[]>` → `GET /api/cart`
@@ -116,7 +195,7 @@ export interface MergeItemsResult {
   - `mergeCart(items: Array<{ skuId: string; quantity: number }>): Promise<MergeItemsResult>` → `POST /api/cart/merge`
 - `CONTRACT-3`（本地持久化边界：`src/utils/cart/guestStorage.ts`）：存储键 `GUEST_CART_STORAGE_KEY = 'cart:guest:v1'`，版本号 `1`；JSON 损坏、版本不匹配或存储不可用时降级返回空列表，单条损坏时丢弃该条并保留其余合法项。
 
-### 3.3 组件契约
+### 4.3 组件契约
 
 #### `CartPage`（`src/pages/cart/index.vue`）
 
@@ -141,7 +220,7 @@ export interface MergeItemsResult {
 | `AC-COMP-CartItemRow-1` | 数量达可用库存上限时禁用“增加数量”并展示上限提示；数量为 1 时禁用“减少数量”。 |
 | `AC-COMP-CartItemRow-2` | 处于 `pending` 态时禁用“删除”；商品失效时仅保留“删除”可用。 |
 
-### 3.4 公开纯函数契约
+### 4.4 公开纯函数契约
 
 > `src/utils/cart/calculator.ts` 无桶文件，全部导出均为公开契约。
 
@@ -181,7 +260,7 @@ export interface MergeItemsResult {
 | `AC-UNIT-addOrMergeItem-1` | 同 SKU 累加超库存时截断并记录于 `clampedSkuIds`，且不修改原数组。 |
 | `AC-UNIT-addOrMergeItem-2` | 传入非正整数数量时抛出 `INVALID_QUANTITY`。 |
 
-### 3.5 类与状态模块契约
+### 4.5 类与状态模块契约
 
 #### `CartDomainError`（`src/types/trade/cart.ts`）
 
@@ -204,75 +283,18 @@ export interface MergeItemsResult {
 | `AC-UNIT-useCartStore-2` | 登录合并失败时保留本地游客缓存并置 `hasPendingGuestMerge = true`，重试成功后清空缓存。 |
 | `AC-UNIT-useCartStore-3` | 初始化拉取失败时写入 `errorMessage` 且不抛出未捕获拒绝。 |
 
-## 4. 模块架构与编排
+## 5. 项目惯例依据与未决问题
 
-### 4.1 项目惯例依据
+### 5.1 项目惯例依据
 
 | 决策项 | 参考实现 | 沿用规则 | 偏差理由 |
 | --- | --- | --- | --- |
 | 页面与目录组织 | `src/pages/order/index.vue:1` | 页面私有组件/工具内聚于页面技术子目录，入口用 `index.vue`。 | 无 |
 | 公开导出（桶文件） | `src/utils/trade/index.ts:1` | 有桶文件时仅通过桶文件导入；`src/utils/cart/` 无桶文件按单文件导出。 | 无 |
 | 字典 / 枚举 / 常量来源 | `src/constants/trade/dict.ts:1` | 商品状态码与失效文案统一复用 `CART_ITEM_STATUS` 与字典标签映射，禁止硬编码。 | 无 |
-| 术语与英文用词基准 | `src/constants/trade/dict.ts:1`、`src/api/trade/cart.ts:1` | 沿用 `cart` / `CartItem` / `OFF_SHELF` / `OUT_OF_STOCK`，详见 `§2.1 术语`。 | 无 |
+| 术语与英文用词基准 | `src/constants/trade/dict.ts:1`、`src/api/trade/cart.ts:1` | 沿用 `cart` / `CartItem` / `OFF_SHELF` / `OUT_OF_STOCK`，详见 `§3.1 术语`。 | 无 |
 | 状态与测试组织 | `src/store/trade/order.ts:1`、`tests/unit/store/trade/order.spec.ts:1` | Store 统一处理回滚与错误态；测试目录与源码镜像。 | 无 |
 
-### 4.2 模块清单与依赖拓扑
-
-| 变更 | 文件路径 | 职责 | 公开符号 |
-| --- | --- | --- | --- |
-| 新增 | `src/types/trade/cart.ts` | 购物车共享模型与领域错误类 | `CartItemDTO`、`CartTotals`、`CartDomainError` 等 |
-| 新增 | `src/utils/cart/calculator.ts` | 校验、合并截断与精确计价纯函数 | `validateQuantity`、`calculateCartTotals`、`addOrMergeItem` |
-| 新增 | `src/utils/cart/guestStorage.ts` | 游客本地缓存安全读写 | `GUEST_CART_STORAGE_KEY`、`loadGuestCart`、`saveGuestCart`、`clearGuestCart` |
-| 新增 | `src/api/trade/cart.ts` | 既有后端购物车 API 薄绑定 | `fetchCart`、`updateCartItem`、`removeCartItems`、`mergeCart` |
-| 新增 | `src/store/trade/cart.ts` | 登录/游客双轨状态编排与并发队列 | `useCartStore` |
-| 新增 | `src/pages/cart/components/CartItemRow.vue` | 单条商品交互组件 | 默认导出组件 |
-| 新增 | `src/pages/cart/index.vue` | 购物车页面容器入口 | 默认导出页面 |
-
-```mermaid
-flowchart LR
-  Page["pages/cart/index.vue"] --> Row["pages/cart/components/CartItemRow.vue"]
-  Page --> Store["store/trade/cart.ts"]
-  Store --> Api["api/trade/cart.ts"]
-  Store --> Calc["utils/cart/calculator.ts"]
-  Store --> Storage["utils/cart/guestStorage.ts"]
-  Store -.-> Types["types/trade/cart.ts"]
-  Calc -.-> Types
-  Storage -.-> Types
-  Types -.-> Dict["constants/trade/dict.ts"]
-```
-
-### 4.3 核心流转
-
-#### `FLOW-1`：登录成功合并游客购物车（含失败保留与重试）
-
-```mermaid
-sequenceDiagram
-  participant Auth as store/account/auth
-  participant Store as store/trade/cart
-  participant Storage as utils/cart/guestStorage
-  participant Api as api/trade/cart
-  participant Page as pages/cart/index.vue
-
-  Auth->>Store: LOGIN_SUCCESS → syncOnLogin()
-  Store->>Storage: loadGuestCart()
-  Storage-->>Store: guestItems
-  alt guestItems 非空
-    Store->>Api: mergeCart(guestItems)
-    alt 合并成功
-      Api-->>Store: MergeItemsResult
-      Store->>Storage: clearGuestCart()
-      Store-->>Page: 更新 items（有截断则提示）
-    else 合并失败
-      Api--xStore: 错误（保留本地缓存）
-      Store-->>Page: hasPendingGuestMerge = true，展示“重试同步”
-      Page->>Store: retryMergeGuestCart()
-    end
-  else guestItems 为空
-    Store->>Api: fetchCart()
-    Api-->>Store: CartItemDTO[]
-  end
-```
-
-## 5. 未决问题
+### 5.2 未决问题
 
 无（访谈问题已清零，TechSpec 已冻结）。
