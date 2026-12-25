@@ -133,17 +133,17 @@ sequenceDiagram
 
 ### 3.3 集成验收
 
-| 编号 | 可观测断言 |
-| --- | --- |
-| `AC-INT-1` | 未登录状态下加购并改数量后刷新页面，购物车完整恢复本地暂存的商品与数量。 |
-| `AC-INT-2` | 游客态加购后登录账号，本地游客商品自动合并至账号购物车且本地缓存被清空。 |
-| `AC-INT-3` | 退出当前账号并切换另一账号进入购物车，彼此购物车数据严格隔离且不串号。 |
+| 编号 | 用例标题 | 可观测断言 |
+| --- | --- | --- |
+| `AC-INT-1` | 游客刷新页面后完整恢复本地购物车 | 未登录状态下加购并改数量后刷新页面，购物车完整恢复本地暂存的商品与数量。 |
+| `AC-INT-2` | 游客登录后自动合并本地商品并清空缓存 | 游客态加购后登录账号，本地游客商品自动合并至账号购物车且本地缓存被清空。 |
+| `AC-INT-3` | 切换账号时严格隔离购物车数据不串号 | 退出当前账号并切换另一账号进入购物车，彼此购物车数据严格隔离且不串号。 |
 
 ### 3.4 端到端（E2E）验收
 
-| 编号 | 可观测断言 |
-| --- | --- |
-| `AC-E2E-1` | 登录真实系统后加购、改数量并点击“去结算”，结算确认页展示一致的商品清单与应付总额。 |
+| 编号 | 用例标题 | 可观测断言 |
+| --- | --- | --- |
+| `AC-E2E-1` | 登录后加购改数量并去结算展示一致清单与总额 | 登录真实系统后加购、改数量并点击“去结算”，结算确认页展示一致的商品清单与应付总额。 |
 
 ## 4. 数据模型与接口契约
 
@@ -203,11 +203,11 @@ export interface MergeItemsResult {
 | --- | --- | --- | --- |
 | 无 | 无 | 无 | 挂载执行 `initCart()`；加载中展示加载态，空列表展示空态并禁用“去结算”；合并失败展示“重试同步”按钮；透传子组件交互至 `useCartStore`。 |
 
-| 编号 | 可观测断言 |
-| --- | --- |
-| `AC-COMP-CartPage-1` | 增减已勾选商品数量时，行小计与底部合计金额实时联动更新。 |
-| `AC-COMP-CartPage-2` | 修改数量接口失败时回滚至原数量并展示服务端错误提示。 |
-| `AC-COMP-CartPage-3` | 登录合并游客购物车失败时展示错误提示与“重试同步”按钮，点击后重试并在成功后刷新列表。 |
+| 编号 | 用例标题 | 可观测断言 |
+| --- | --- | --- |
+| `AC-COMP-CartPage-1` | 增减已勾选商品数量时实时更新行小计与合计金额 | 增减已勾选商品数量时，行小计与底部合计金额实时联动更新。 |
+| `AC-COMP-CartPage-2` | 修改数量接口失败时回滚原数量并展示错误提示 | 修改数量接口失败时回滚至原数量并展示服务端错误提示。 |
+| `AC-COMP-CartPage-3` | 登录合并失败时展示重试同步按钮并支持重试刷新 | 登录合并游客购物车失败时展示错误提示与“重试同步”按钮，点击后重试并在成功后刷新列表。 |
 
 #### `CartItemRow`（`src/pages/cart/components/CartItemRow.vue`）
 
@@ -215,10 +215,10 @@ export interface MergeItemsResult {
 | --- | --- | --- | --- |
 | `item: CartItemDTO`, `pending?: boolean` | `toggle-select`, `change-quantity`, `remove` | 无 | 展示标题、单价、数量与行小计（异常降级 `"--"`）；数量为 1 禁用减号，达库存上限禁用加号并提示，`pending` 时禁用删除，失效项禁用勾选与调数。 |
 
-| 编号 | 可观测断言 |
-| --- | --- |
-| `AC-COMP-CartItemRow-1` | 数量达可用库存上限时禁用“增加数量”并展示上限提示；数量为 1 时禁用“减少数量”。 |
-| `AC-COMP-CartItemRow-2` | 处于 `pending` 态时禁用“删除”；商品失效时仅保留“删除”可用。 |
+| 编号 | 用例标题 | 可观测断言 |
+| --- | --- | --- |
+| `AC-COMP-CartItemRow-1` | 数量达库存上限禁用加号并提示，为 1 时禁用减号 | 数量达可用库存上限时禁用“增加数量”并展示上限提示；数量为 1 时禁用“减少数量”。 |
+| `AC-COMP-CartItemRow-2` | pending 态禁用删除，失效商品仅保留删除可用 | 处于 `pending` 态时禁用“删除”；商品失效时仅保留“删除”可用。 |
 
 ### 4.4 公开纯函数契约
 
@@ -230,12 +230,12 @@ export interface MergeItemsResult {
 - **作用**：校验正整数与库存区间。
 - **异常与边界**：非法返回对应 `reason` 与 `maxAllowed`，不抛异常。
 
-| 编号 | 可观测断言 |
-| --- | --- |
-| `AC-UNIT-validateQuantity-1` | 合法正整数处于库存范围内时返回 `{ valid: true }`。 |
-| `AC-UNIT-validateQuantity-2` | 数量小于 1 或非整数时返回 `NON_POSITIVE_INTEGER`。 |
-| `AC-UNIT-validateQuantity-3` | 可用库存为 0 时返回 `OUT_OF_STOCK` 且 `maxAllowed` 为 `0`。 |
-| `AC-UNIT-validateQuantity-4` | 目标数量超库存时返回 `EXCEEDS_STOCK` 且 `maxAllowed` 等于当前库存。 |
+| 编号 | 用例标题 | 可观测断言 |
+| --- | --- | --- |
+| `AC-UNIT-validateQuantity-1` | 库存范围内的正整数校验通过 | 合法正整数处于库存范围内时返回 `{ valid: true }`。 |
+| `AC-UNIT-validateQuantity-2` | 非正整数数量返回 NON_POSITIVE_INTEGER | 数量小于 1 或非整数时返回 `NON_POSITIVE_INTEGER`。 |
+| `AC-UNIT-validateQuantity-3` | 库存为 0 时返回 OUT_OF_STOCK | 可用库存为 0 时返回 `OUT_OF_STOCK` 且 `maxAllowed` 为 `0`。 |
+| `AC-UNIT-validateQuantity-4` | 数量超库存时返回 EXCEEDS_STOCK 与上限 | 目标数量超库存时返回 `EXCEEDS_STOCK` 且 `maxAllowed` 等于当前库存。 |
 
 #### `calculateCartTotals`（`src/utils/cart/calculator.ts`）
 
@@ -243,11 +243,11 @@ export interface MergeItemsResult {
 - **作用**：按整数分精度汇总已勾选有效商品并推导全选/可结算态。
 - **异常与边界**：计入项金额格式非法抛 `CartDomainError('INVALID_MONEY_FORMAT')`。
 
-| 编号 | 可观测断言 |
-| --- | --- |
-| `AC-UNIT-calculateCartTotals-1` | 多件小数单价商品汇总无浮点误差，且仅计入已勾选有效商品。 |
-| `AC-UNIT-calculateCartTotals-2` | 无已勾选有效商品时 `canCheckout` 为 `false` 且金额为 `"0.00"`。 |
-| `AC-UNIT-calculateCartTotals-3` | 计入项金额格式非法时抛出 `INVALID_MONEY_FORMAT`。 |
+| 编号 | 用例标题 | 可观测断言 |
+| --- | --- | --- |
+| `AC-UNIT-calculateCartTotals-1` | 仅精确汇总已勾选有效商品且无浮点误差 | 多件小数单价商品汇总无浮点误差，且仅计入已勾选有效商品。 |
+| `AC-UNIT-calculateCartTotals-2` | 无已勾选有效商品时不可结算且总额为零 | 无已勾选有效商品时 `canCheckout` 为 `false` 且金额为 `"0.00"`。 |
+| `AC-UNIT-calculateCartTotals-3` | 计入项金额格式非法时抛出 INVALID_MONEY_FORMAT | 计入项金额格式非法时抛出 `INVALID_MONEY_FORMAT`。 |
 
 #### `addOrMergeItem`（`src/utils/cart/calculator.ts`）
 
@@ -255,10 +255,10 @@ export interface MergeItemsResult {
 - **作用**：合并同 SKU 按库存截断且不修改入参。
 - **异常与边界**：非正整数数量抛 `CartDomainError('INVALID_QUANTITY')`。
 
-| 编号 | 可观测断言 |
-| --- | --- |
-| `AC-UNIT-addOrMergeItem-1` | 同 SKU 累加超库存时截断并记录于 `clampedSkuIds`，且不修改原数组。 |
-| `AC-UNIT-addOrMergeItem-2` | 传入非正整数数量时抛出 `INVALID_QUANTITY`。 |
+| 编号 | 用例标题 | 可观测断言 |
+| --- | --- | --- |
+| `AC-UNIT-addOrMergeItem-1` | 同 SKU 累加超库存时截断并保持入参不可变 | 同 SKU 累加超库存时截断并记录于 `clampedSkuIds`，且不修改原数组。 |
+| `AC-UNIT-addOrMergeItem-2` | 非正整数数量抛出 INVALID_QUANTITY | 传入非正整数数量时抛出 `INVALID_QUANTITY`。 |
 
 ### 4.5 类与状态模块契约
 
@@ -268,20 +268,20 @@ export interface MergeItemsResult {
 - **作用**：承载购物车领域错误码与错误消息。
 - **异常 / 边界**：构造时完整保留传入的 `code` 与 `message`。
 
-| 编号 | 可观测断言 |
-| --- | --- |
-| `AC-UNIT-CartDomainError-1` | 构造领域错误时保留传入的错误码与消息。 |
+| 编号 | 用例标题 | 可观测断言 |
+| --- | --- | --- |
+| `AC-UNIT-CartDomainError-1` | 构造时保留传入的错误码与消息 | 构造领域错误时保留传入的错误码与消息。 |
 
 #### `useCartStore`（`src/store/trade/cart.ts`）
 
 - **公开成员与签名**：暴露 `items`、`loading`、`pendingSkuIds`、`errorMessage`、`hasPendingGuestMerge`、`totals` 及 `initCart`、`changeQuantity`、`syncOnLogin`、`retryMergeGuestCart`、`resetForAccountSwitch`。
 - **异常 / 降级 / 并发语义**：`changeQuantity` 同 SKU 串行队列防乱序，失败回滚确认值；`syncOnLogin` 合并失败保留本地缓存并置 `hasPendingGuestMerge = true`；`resetForAccountSwitch` 纯内存清空不触碰游客缓存。
 
-| 编号 | 可观测断言 |
-| --- | --- |
-| `AC-UNIT-useCartStore-1` | 同一 SKU 连续修改数量按发起顺序串行提交，旧响应不覆盖新数量。 |
-| `AC-UNIT-useCartStore-2` | 登录合并失败时保留本地游客缓存并置 `hasPendingGuestMerge = true`，重试成功后清空缓存。 |
-| `AC-UNIT-useCartStore-3` | 初始化拉取失败时写入 `errorMessage` 且不抛出未捕获拒绝。 |
+| 编号 | 用例标题 | 可观测断言 |
+| --- | --- | --- |
+| `AC-UNIT-useCartStore-1` | 同 SKU 连续改数量串行提交防旧响应覆盖 | 同一 SKU 连续修改数量按发起顺序串行提交，旧响应不覆盖新数量。 |
+| `AC-UNIT-useCartStore-2` | 登录合并失败保留游客缓存并支持重试后清空 | 登录合并失败时保留本地游客缓存并置 `hasPendingGuestMerge = true`，重试成功后清空缓存。 |
+| `AC-UNIT-useCartStore-3` | 初始化拉取失败记录错误消息且不抛出未捕获拒绝 | 初始化拉取失败时写入 `errorMessage` 且不抛出未捕获拒绝。 |
 
 ## 5. 项目惯例依据与未决问题
 
